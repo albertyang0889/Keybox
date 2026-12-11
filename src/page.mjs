@@ -488,7 +488,7 @@ async function viewMode() {
   await clickThen();
   await run(async () => {
     const r = await hand(o, {
-      me: async (assertion) => { const a = await api("view_auth", { order_id: rid, assertion }); return a.ok ? a.me : null; },
+      me: async (assertion) => { const a = await api("view_auth", { order_id: rid, assertion }); if (!a.ok) return null; o.list = a.list || []; return a.me; },   // 清单认人后才给
       finish: () => api("view_finish", { order_id: rid }) }).catch((e) => {
       if (e.out && (e.out.why === "no_permission" || e.out.why === "not_stored")) return { out: e.out, shown: false };
       throw e;
@@ -615,16 +615,7 @@ async function cutMode() {
       put($("what"), L.houseCodes);
       // 有一行一直没人来 → 作废重来:还没重封的户全作废(一串码看不出是哪户);已重封的不动(那时它的人全钉过了)
       matchRows(codes, L.voidHint, wrapAll(kf, o.mine || {}));
-      const b2 = $("go2"); put(b2, L.btnVoid); b2.hidden = false;
-      await clickThen(b2);
-      const vt = (o.void_tenants || []).filter((t) => (kf.pins || {})[t]);
-      if (!vt.length) { put($("note"), L.voidNone); document.title = "DONE-ERROR"; return; }
-      const pins = { ...(kf.pins || {}) }, seen = { ...(kf.seen || {}) };
-      for (const t of vt) { delete pins[t]; delete seen[t]; }
-      const out = await api("cut_void", { assertion, tenants: vt, kf_fp: o.kf_fp,
-        owner_keyfile_b64: await sealKeyfile(b64(prf), { ...kf, pins, seen }) });
-      if (!out.ok) throw fail(out.why === "vault_down" ? "down" : "failed");
-      lines([]); put($("what"), ""); put($("note"), L.voided(vt.length)); window.__box.voided = vt; document.title = "DONE-OK";
+      await voidFlow(async () => ({ o, kf, assertion, prf }));
     });
     return;
   }
@@ -666,7 +657,32 @@ async function cutMode() {
     const codes = await hisCodes(nkf);                 // 一人一串:她收的全部户(到这一户为止他换过的),她那页拿递来的户公钥自己算
     if (!codes.length) { matchRows([], "", wrapNow); return; }
     put($("what"), L.houseCodes); matchRows(codes, "", wrapNow);
+    // ALB-5194 12-11 验收:首屏的字(线上原样)写着「点『作废重来』」,首屏也出这颗键;
+    // 作废要服务器那张单的 void_ch(只有重开那张 cut_order 发),所以点了先重取一张、再刷一次脸
+    await voidFlow(async () => {
+      const o2 = await api("cut_order", {});
+      if (!o2.ok || !o2.codes_only) throw fail("failed");
+      const r = await passkeyPrf(o2);
+      if (!o2.owner.cred_ids.includes(r.credId)) throw new Refuse(0, 0);
+      if (!r.prf) throw fail("noPrf");
+      return { o: o2, kf: await openKeyfile(o2.owner.keyfile, r.prf), assertion: r.assertion, prf: r.prf };
+    });
   });
+}
+
+// 有一行一直没人打来 → 作废重来:还没重封的户全作废(一串码看不出是哪户);已重封的不动(那时它的人全钉过了)
+async function voidFlow(getCtx) {
+  const b2 = $("go2"); put(b2, L.btnVoid); b2.hidden = false;
+  await clickThen(b2);
+  const { o, kf, assertion, prf } = await getCtx();
+  const vt = (o.void_tenants || []).filter((t) => (kf.pins || {})[t]);
+  if (!vt.length) { put($("note"), L.voidNone); document.title = "DONE-ERROR"; return; }
+  const pins = { ...(kf.pins || {}) }, seen = { ...(kf.seen || {}) };
+  for (const t of vt) { delete pins[t]; delete seen[t]; }
+  const out = await api("cut_void", { assertion, tenants: vt, kf_fp: o.kf_fp,
+    owner_keyfile_b64: await sealKeyfile(b64(prf), { ...kf, pins, seen }) });
+  if (!out.ok) throw fail(out.why === "vault_down" ? "down" : "failed");
+  lines([]); put($("what"), ""); put($("note"), L.voided(vt.length)); window.__box.voided = vt; document.title = "DONE-OK";
 }
 
 async function main() {
