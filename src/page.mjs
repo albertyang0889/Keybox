@@ -35,7 +35,7 @@ const RECOVERY = "_recovery";
 const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
 const T = {
-  zh: { title: "安全盒", list: "这次交:", count: (n) => `共 ${n} 样`, btn: "🔓 刷脸交出这几样", working: "正在交…", stampGo: (k, n) => `正在补 ${k + 1} / ${n}，别切走…`,
+  zh: { title: "安全盒", list: "这次交:", count: (n) => `共 ${n} 样`, btn: "🔓 刷脸交出这几样", working: "正在交…", stampGo: (k, n, big) => `正在补 ${k + 1} / ${n}，${big ? "这一样大，约一分钟，" : ""}别切走…`,
         done: "交好了，回 Telegram 就行", refused: (n, why) => `没交：第 ${n} 样${why}，一样都没交出去。回 Telegram 跟助理说一声。`,
         changed: (n, what) => `没交：第 ${n} 样「${what}」被改过，一样都没交出去。回 Telegram 跟助理说一声，请他重存这一样。`,
         why: { 0: "解不开", 1: "里面装的跟列给你看的不是同一样", 2: "封它的那把钥匙不对" },
@@ -64,15 +64,15 @@ const T = {
         row: (who, keys) => `${who} · 包给他：${keys}`, keyName: { "证件": "证件", "卡和私密": "卡和私密" }, sep: "、",
         matched: "对上了", btnCut: "🔓 刷脸换上这一户", recovery: "这是恢复码，抄在纸上收好（手机全丢了靠它找回）：", copied: "抄好了",
         doneCut: "换好了，回 Telegram 就行", doneFail: "都点了，但没交上去。关掉页再点一次链接、重新点一遍。", notEnrolled: (w) => `还有人没登记：${w}。等他们登记好再点。`,
-        stampTitle: "安全盒 · 补章", stampWhat: "这次补章：", btnStamp: "🔓 刷脸补章", doneStamp: (n) => `补好了 ${n} 样，回 Telegram 就行`,
-        stampPart: (k, m) => `补好了 ${k} 样，都存下了；还剩 ${m} 样。回 Telegram 再点一下那颗补章按钮，刷一次脸补完。`,
+        stampTitle: "安全盒 · 补章", stampWhat: "这次补章：", btnStamp: "🔓 刷脸补章", doneStamp: (n) => `✅ 全部补完了，${n} 样都存好了，可以关掉这页。`,
+        stampPart: (k, m) => `补好了 ${k} 样，都存下了；还剩 ${m} 样。回 Telegram 再点一下那颗补章按钮，刷一次脸补完（Telegram 里已经说补完了的，就不用再点）。`,
         laterRefused: (word, n, why) => `${word}补章停在第 ${n} 样：${why}，前面补好的都存下了。回 Telegram 跟助理说一声。`,
-        nothingToStamp: "没有要补章的了。", viewWhat: "这次看：", btnView: "🔓 刷脸看", doneView: "看完回 Telegram 就行",
+        nothingToStamp: "这一户已经全部补完了，可以关掉这页。", viewWhat: "这次看：", btnView: "🔓 刷脸看", doneView: "看完回 Telegram 就行",
         noPerm: "你没有看这一样的权限。", notStored: "安全盒里还没有这一样。",
         stampAlso: "这一刷顺手盖章（看一眼是不是你们存的）：", stampLine: (when, what) => `${when} 存的 ${what}`,
         when: (d, today) => today ? `${p2(d.getHours())}:${p2(d.getMinutes())}` : `${d.getMonth() + 1}月${d.getDate()}日 ${p2(d.getHours())}:${p2(d.getMinutes())}` },
   en: { title: "Safe Box", list: "Handing over:", count: (n) => `${n} in total`, btn: "🔓 Hand these over with Face ID",
-        working: "Handing over…", stampGo: (k, n) => `Sealing ${k + 1} / ${n}, stay on this page…`, done: "Done. Go back to Telegram.",
+        working: "Handing over…", stampGo: (k, n, big) => `Sealing ${k + 1} / ${n}, ${big ? "this one is large and takes about a minute, " : ""}stay on this page…`, done: "Done. Go back to Telegram.",
         refused: (n, why) => `Not handed over: item ${n} ${why}. Nothing was sent. Go back to Telegram and tell your assistant.`,
         changed: (n, what) => `Not handed over: item ${n} "${what}" has been changed. Nothing was sent. Go back to Telegram and ask your assistant to save it again.`,
         why: { 0: "couldn't be opened", 1: "isn't what was listed", 2: "was locked with the wrong key" },
@@ -111,10 +111,10 @@ const T = {
         matched: "Matches", btnCut: "🔓 Switch this household over with Face ID",
         recovery: "This is the recovery code. Write it on paper and keep it safe (it's how you get back in if every phone is lost):",
         copied: "I've written it down", doneCut: "Switched over. Go back to Telegram.", doneFail: "All tapped, but it didn't go through. Close this page, open the link again and tap them again.", notEnrolled: (w) => `Not set up yet: ${w}. Tap again once they have.`,
-        stampTitle: "Safe Box · Seal", stampWhat: "Sealing:", btnStamp: "🔓 Seal these with Face ID", doneStamp: (n) => `Sealed ${n}. Go back to Telegram.`,
-        stampPart: (k, m) => `Sealed ${k}, all saved; ${m} left. Go back to Telegram, tap the seal button again and use Face ID once to finish.`,
+        stampTitle: "Safe Box · Seal", stampWhat: "Sealing:", btnStamp: "🔓 Seal these with Face ID", doneStamp: (n) => `✅ All done: ${n} sealed and saved. You can close this page.`,
+        stampPart: (k, m) => `Sealed ${k}, all saved; ${m} left. Go back to Telegram, tap the seal button again and use Face ID once to finish (if Telegram already says it is all done, no need).`,
         laterRefused: (word, n, why) => `${word}Sealing stopped at item ${n}: it ${why}; everything sealed before it is saved. Go back to Telegram and tell your assistant.`,
-        nothingToStamp: "Nothing left to seal.", viewWhat: "Viewing:", btnView: "🔓 View with Face ID", doneView: "Go back to Telegram when you're done.",
+        nothingToStamp: "Everything here is already sealed. You can close this page.", viewWhat: "Viewing:", btnView: "🔓 View with Face ID", doneView: "Go back to Telegram when you're done.",
         noPerm: "You don't have permission to see this one.", notStored: "This one isn't in the Safe Box yet.",
         stampAlso: "Also sealing these (check they're things your family saved):", stampLine: (when, what) => `${what}, saved ${when}`,
         when: (d, today) => (today ? "" : `${d.getDate()} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()]} `)
@@ -391,8 +391,9 @@ async function hand(o, how) {
     if (later.length && !out.later_key) throw fail("failed");   // 服务器没给这一单口令(旧服务器 / 单已没了):剩下的下次补
     for (const [i, row] of later) {                // 认过人了;逐样盖、带这一单口令当场交,服务器收到就落
       if (how.progress) how.progress(k, later.length);
-      const [st] = await one(i, row, true);
-      const j = await post("stamp", i, st, out.later_key);
+      const slow = how.progress ? setTimeout(() => how.progress(k, later.length, true), 6000) : 0;   // 一样过了 6 秒还没落(真手机上 260KB 那几样约 4 秒)(大照片在手机网速下要近一分钟):页上说一声在传,不像卡死(他 12-13 12:59)
+      let j;
+      try { const [st] = await one(i, row, true); j = await post("stamp", i, st, out.later_key); } finally { clearTimeout(slow); }
       if (j.landed !== 1) throw fail("failed");    // 只数服务器真落了的(设计审 M5、I1)
       window.__box.stamped.push(i); window.__box.laterDone = ++k;
     }
@@ -426,6 +427,7 @@ function stampList(rows) {
 function refusedSay(e) { if (e.after) return L.laterRefused(e.word, e.n, L.why[e.lock] || L.why[0]); return e.lock === 4 ? L.changed(e.n, e.what || "") : e.lock === 3 ? L.badHouseKey : L.refused(e.n, L.why[e.lock] || L.why[0]); }
 async function run(fn, onRefuse) {
   try { await fn(); } catch (e) {
+    $("bar").hidden = true;                       // 出错就收条:不能一边写没成、一边条还在动(自查 12-13 15:0x)
     if (e instanceof Refuse) {                    // 设计审 v8 M3:回一行拒了第几样、哪条锁,不带值
       if (onRefuse && !e.after) await onRefuse(e);   // 号交出以后才拒的(积压那几样):请求已办完,不再报到请求上
       put($("note"), refusedSay(e)); window.__box.refused = { n: e.n, lock: e.lock }; document.title = "DONE-REFUSED";
@@ -499,14 +501,15 @@ async function stampMode() {
   put($("count"), L.count(o.list.length));
   put($("go"), L.btnStamp);
   await clickThen();
-  put($("note"), L.working);
+  put($("note"), L.working); $("bar").hidden = false;   // 刷脸、解钥匙那一段先亮一根来回跑的条(没 value),第一样起照 k/n 走(设计审 I3)
   await run(async () => {
     const r = await hand(o, { me: (a, credId) => o.persons.find((p) => p.cred_ids.includes(credId)),
-                              resume: true, finish: (assertion) => api("stamp_finish", { assertion }), progress: (k, n) => put($("note"), L.stampGo(k, n)) });
-    if (r.part) { put($("note"), L.stampPart(r.stamped, r.part.left)); window.__box.result = r.out; document.title = "DONE-PART"; return; }
-    put($("note"), L.doneStamp(r.stamped)); window.__box.result = r.out; document.title = "DONE-OK";
+                              resume: true, finish: (assertion) => api("stamp_finish", { assertion }), progress: (k, n, big) => { put($("note"), L.stampGo(k, n, big)); bar(k, n, big); } });
+    if (r.part) { $("bar").hidden = true; put($("note"), L.stampPart(r.stamped, r.part.left)); window.__box.result = r.out; document.title = "DONE-PART"; return; }
+    put($("note"), L.doneStamp(r.stamped)); bar(1, 1); window.__box.result = r.out; document.title = "DONE-OK";
   });
 }
+function bar(k, n, big) { const b = $("bar"); b.max = n; if (big) b.removeAttribute("value"); else b.value = k; b.hidden = false; }   // 大件传着时条回到来回跑,不停在 k/n 不动(整包审 I2)
 
 // ── #v= 看证件 ──
 async function viewMode() {
