@@ -34,9 +34,10 @@ const STAMP_INFO = "ALB-5194 item stamp key v1"; // 章钥:HKDF 的 info 写死
 const RECOVERY = "_recovery";
 const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
+const up = (s) => String(s || "").replace(/^[a-z]/, (c) => c.toUpperCase());   // 户名照人名写法大写开头(他 12-13 19:2x「A 要打头大写」)
 const T = {
-  zh: { title: "安全盒", list: "这次交:", count: (n) => `共 ${n} 样`, btn: "🔓 刷脸交出这几样", working: "正在交…", stampGo: (k, n, big) => `正在补 ${k + 1} / ${n}，${big ? "这一样大，约一分钟，" : ""}别切走…`,
-        done: "交好了，回 Telegram 就行", refused: (n, why) => `没交：第 ${n} 样${why}，一样都没交出去。回 Telegram 跟助理说一声。`,
+  zh: { title: "安全盒", list: "这次使用", count: (n) => `共 ${n} 样`, btn: "刷脸交出", working: "正在交…", stampGo: (k, n, big) => `正在补 ${k + 1} / ${n}，${big ? "这一样大，约一分钟，" : ""}别切走…`,
+        done: "交好了\n助手已经收到，可以回 Telegram 了", back: "回到 Telegram", refused: (n, why) => `没交：第 ${n} 样${why}，一样都没交出去。回 Telegram 跟助理说一声。`,
         changed: (n, what) => `没交：第 ${n} 样「${what}」被改过，一样都没交出去。回 Telegram 跟助理说一声，请他重存这一样。`,
         why: { 0: "解不开", 1: "里面装的跟列给你看的不是同一样", 2: "封它的那把钥匙不对" },
         paySub: "刷脸就是确认付款，卡号不会被保存", payBtn: "💳 刷脸确认付款", cancelPay: "不付了，取消",
@@ -53,10 +54,10 @@ const T = {
         gone: "这件已经不在等了，要的话跟助理再说一声。", down: "安全盒这会儿没接上，稍等一下再点一次。",
         failed: "没成，回 Telegram 重新点一下。", noPrf: "这把通行密钥给不出开盒子要的那一样，回 Telegram 跟助理说一声。",
         doc: { passport: "护照", licence: "驾照", medicare: "Medicare 卡", concession: "优惠卡", visa: "签证", other: "证件" },
-        of: (who, what) => `${who} 的${what}`, card: (net, l4) => `${net} 尾号 ${l4} 那张卡`, form: (n) => `私密格 ${n}`,
+        of: (who, what) => (who ? `${up(who)} 的${/^[A-Za-z0-9]/.test(what) ? " " : ""}${what}` : what), card: (net, l4) => `${net} 尾号 ${l4} 那张卡`, form: (n) => `私密格 ${n}`,
         scan: (n) => `文件 ${n}`, site: (d) => `${d} 的系统密码`,
         cls: { "证件": "证件", "私密格": "私密格", "私密文件": "私密文件" },
-        win: (who, cls, n) => `另外 ${who} 的${cls} ${n} 样，15 分钟内助手不用再叫你刷`,
+        win: (who, cls, n) => `另外 ${up(who)} 的${cls} ${n} 样，15 分钟内助手不用再叫你刷`,
         store: "这次存：", del: "这次删：", btnConfirm: "🔓 刷脸确认", doneConfirm: "确认好了，回 Telegram 就行",
         enrollTitle: "安全盒 · 登记这台手机", btnEnroll: "🔐 刷脸建这台手机的钥匙", enrolled: "建好了。等他说钥匙生成好了，再点下面那颗键收钥匙。",
         already: "这台手机已经登记过了。", notSynced: "这把通行密钥不会同步备份，换手机就开不了。请在设置里打开 iCloud 钥匙串（密码），再点一次。",
@@ -71,8 +72,8 @@ const T = {
         noPerm: "你没有看这一样的权限。", notStored: "安全盒里还没有这一样。",
         stampAlso: "这一刷顺手盖章（看一眼是不是你们存的）：", stampLine: (when, what) => `${when} 存的 ${what}`,
         when: (d, today) => today ? `${p2(d.getHours())}:${p2(d.getMinutes())}` : `${d.getMonth() + 1}月${d.getDate()}日 ${p2(d.getHours())}:${p2(d.getMinutes())}` },
-  en: { title: "Safe Box", list: "Handing over:", count: (n) => `${n} in total`, btn: "🔓 Hand these over with Face ID",
-        working: "Handing over…", stampGo: (k, n, big) => `Sealing ${k + 1} / ${n}, ${big ? "this one is large and takes about a minute, " : ""}stay on this page…`, done: "Done. Go back to Telegram.",
+  en: { title: "Safe Box", list: "Handing over:", count: (n) => `${n} in total`, btn: "Hand over with Face ID",
+        working: "Handing over…", stampGo: (k, n, big) => `Sealing ${k + 1} / ${n}, ${big ? "this one is large and takes about a minute, " : ""}stay on this page…`, done: "Done\nYour assistant has it. You can go back to Telegram.", back: "Back to Telegram",
         refused: (n, why) => `Not handed over: item ${n} ${why}. Nothing was sent. Go back to Telegram and tell your assistant.`,
         changed: (n, what) => `Not handed over: item ${n} "${what}" has been changed. Nothing was sent. Go back to Telegram and ask your assistant to save it again.`,
         why: { 0: "couldn't be opened", 1: "isn't what was listed", 2: "was locked with the wrong key" },
@@ -97,10 +98,10 @@ const T = {
         failed: "That didn't work. Go back to Telegram and tap again.",
         noPrf: "This passkey can't open the box. Go back to Telegram and tell your assistant.",
         doc: { passport: "passport", licence: "licence", medicare: "Medicare card", concession: "concession card", visa: "visa", other: "ID" },
-        of: (who, what) => `${who}'s ${what}`, card: (net, l4) => `${net} card ending ${l4}`, form: (n) => `saved ${n}`,
+        of: (who, what) => (who ? `${up(who)}'s ${what}` : what), card: (net, l4) => `${net} card ending ${l4}`, form: (n) => `saved ${n}`,
         scan: (n) => `saved file ${n}`, site: (d) => `system password for ${d}`,
         cls: { "证件": "IDs", "私密格": "saved private details", "私密文件": "saved files" },
-        win: (who, cls, n) => `Also ${who}'s other ${cls} (${n}), so your assistant won't ask you again for 15 minutes`,
+        win: (who, cls, n) => `Also ${up(who)}'s other ${cls} (${n}), so your assistant won't ask you again for 15 minutes`,
         store: "Saving:", del: "Deleting:", btnConfirm: "🔓 Confirm with Face ID", doneConfirm: "Confirmed. Go back to Telegram.",
         enrollTitle: "Safe Box · Set up this phone", btnEnroll: "🔐 Make this phone's key with Face ID",
         enrolled: "Done. Once they say the keys are ready, tap the button below to get the keys.",
@@ -478,13 +479,14 @@ async function openMode() {
   lines([...seen.keys(), ...[...groups.entries()].map(([g, set]) => { const [who, cls] = g.split("|"); return L.win(who, L.cls[cls] || cls, set.size); })]);
   put($("count"), L.count(seen.size + [...groups.values()].reduce((a, v) => a + v.size, 0)));
   stampList(o.list);
-  put($("go"), confirm ? L.btnConfirm : L.btn);
+  put($("go"), confirm ? L.btnConfirm : L.btn); $("go").classList.toggle("face", !confirm);   // 开盒这颗配刷脸图标(只管长相)
   await clickThen();
   put($("note"), L.working);
   await run(async () => {
     const r = await hand(o, { me: (a, credId) => o.persons.find((p) => p.cred_ids.includes(credId)),
                               finish: (assertion) => api("deliver", { assertion }) });
-    put($("note"), confirm ? L.doneConfirm : L.done); window.__box.delivered = r.n; document.title = "DONE-OK";
+    put($("note"), confirm ? L.doneConfirm : L.done); if (!confirm) { $("note").classList.add("head"); put($("back"), L.back); }   // 交好那屏的记号:这一句第一行当大标题「交好了」、屏底回 Telegram 键(只管长相;page.css 只认这一个记号)
+    window.__box.delivered = r.n; document.title = "DONE-OK";
   }, (e) => api("deliver", { refused: { n: e.n, lock: e.lock } }));
 }
 
@@ -492,7 +494,7 @@ async function openMode() {
 async function stampMode() {
   const o = await api("stamp_order", {});
   if (o.lang === "en" && !h.get("l")) L = T.en;
-  document.title = L.stampTitle; put($("title"), L.stampTitle);
+  document.title = L.stampTitle; subTitle(L.stampTitle);
   if (!o.ok) { put($("note"), o.why === "nothing_to_stamp" ? L.nothingToStamp : said(o)); document.title = o.why === "nothing_to_stamp" ? "DONE-OK" : "DONE-ERROR"; return; }
   rid = o.order_id;
   put($("what"), L.stampWhat);
@@ -548,7 +550,7 @@ async function viewMode() {
 async function enrollMode() {
   const b = await api("enroll_begin", {});
   if (b.lang === "en" && !h.get("l")) L = T.en;
-  document.title = L.enrollTitle; put($("title"), L.enrollTitle);
+  document.title = L.enrollTitle; subTitle(L.enrollTitle);
   if (!b.ok) { put($("note"), said(b)); document.title = "DONE-ERROR"; return; }
   if (b.already) { put($("note"), L.already); document.title = "DONE-OK"; return toPin(); }
   put($("go"), L.btnEnroll);
@@ -636,7 +638,7 @@ async function pinMode(o) {
 async function cutMode() {
   const o = await api("cut_order", {});
   if (o.lang === "en" && !h.get("l")) L = T.en;
-  document.title = L.cutTitle; put($("title"), L.cutTitle);
+  document.title = L.cutTitle; subTitle(L.cutTitle);
   if (!o.ok) { put($("note"), o.why === "not_enrolled" ? L.notEnrolled((o.who || []).join(L.sep)) : said(o)); document.title = "DONE-ERROR"; return; }
   if (o.codes_only) {                                // 交过了、重开这张:刷一下,用他口令文件里钉的户公钥给每人算那行码(I2),不再生成
     put($("go"), L.btnCodes); await clickThen();
@@ -743,5 +745,8 @@ async function main() {
   if (!modes[MODE]) { put($("note"), L.failed); document.title = "DONE-ERROR"; return; }
   await modes[MODE]();
 }
+
+// 「安全盒 · 补章」这类带副标题的:主标题一行大字,副标题第二行小字(整包审 I2:不然大字把副标题折断;只管长相)
+function subTitle(t) { const [a, b] = String(t).split(" · "); put($("title"), b ? a + "\n" + b : a); $("title").classList.toggle("sub", !!b); }
 
 main();
