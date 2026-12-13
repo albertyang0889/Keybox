@@ -35,7 +35,7 @@ const RECOVERY = "_recovery";
 const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
 const T = {
-  zh: { title: "安全盒", list: "这次交:", count: (n) => `共 ${n} 样`, btn: "🔓 刷脸交出这几样", working: "正在交…",
+  zh: { title: "安全盒", list: "这次交:", count: (n) => `共 ${n} 样`, btn: "🔓 刷脸交出这几样", working: "正在交…", stampGo: (k, n) => `正在补 ${k + 1} / ${n}，别切走…`,
         done: "交好了，回 Telegram 就行", refused: (n, why) => `没交：第 ${n} 样${why}，一样都没交出去。回 Telegram 跟助理说一声。`,
         changed: (n, what) => `没交：第 ${n} 样「${what}」被改过，一样都没交出去。回 Telegram 跟助理说一声，请他重存这一样。`,
         why: { 0: "解不开", 1: "里面装的跟列给你看的不是同一样", 2: "封它的那把钥匙不对" },
@@ -65,12 +65,14 @@ const T = {
         matched: "对上了", btnCut: "🔓 刷脸换上这一户", recovery: "这是恢复码，抄在纸上收好（手机全丢了靠它找回）：", copied: "抄好了",
         doneCut: "换好了，回 Telegram 就行", doneFail: "都点了，但没交上去。关掉页再点一次链接、重新点一遍。", notEnrolled: (w) => `还有人没登记：${w}。等他们登记好再点。`,
         stampTitle: "安全盒 · 补章", stampWhat: "这次补章：", btnStamp: "🔓 刷脸补章", doneStamp: (n) => `补好了 ${n} 样，回 Telegram 就行`,
+        stampPart: (k, m) => `补好了 ${k} 样，都存下了；还剩 ${m} 样。回 Telegram 再点一下那颗补章按钮，刷一次脸补完。`,
+        laterRefused: (word, n, why) => `${word}补章停在第 ${n} 样：${why}，前面补好的都存下了。回 Telegram 跟助理说一声。`,
         nothingToStamp: "没有要补章的了。", viewWhat: "这次看：", btnView: "🔓 刷脸看", doneView: "看完回 Telegram 就行",
         noPerm: "你没有看这一样的权限。", notStored: "安全盒里还没有这一样。",
         stampAlso: "这一刷顺手盖章（看一眼是不是你们存的）：", stampLine: (when, what) => `${when} 存的 ${what}`,
         when: (d, today) => today ? `${p2(d.getHours())}:${p2(d.getMinutes())}` : `${d.getMonth() + 1}月${d.getDate()}日 ${p2(d.getHours())}:${p2(d.getMinutes())}` },
   en: { title: "Safe Box", list: "Handing over:", count: (n) => `${n} in total`, btn: "🔓 Hand these over with Face ID",
-        working: "Handing over…", done: "Done. Go back to Telegram.",
+        working: "Handing over…", stampGo: (k, n) => `Sealing ${k + 1} / ${n}, stay on this page…`, done: "Done. Go back to Telegram.",
         refused: (n, why) => `Not handed over: item ${n} ${why}. Nothing was sent. Go back to Telegram and tell your assistant.`,
         changed: (n, what) => `Not handed over: item ${n} "${what}" has been changed. Nothing was sent. Go back to Telegram and ask your assistant to save it again.`,
         why: { 0: "couldn't be opened", 1: "isn't what was listed", 2: "was locked with the wrong key" },
@@ -110,6 +112,8 @@ const T = {
         recovery: "This is the recovery code. Write it on paper and keep it safe (it's how you get back in if every phone is lost):",
         copied: "I've written it down", doneCut: "Switched over. Go back to Telegram.", doneFail: "All tapped, but it didn't go through. Close this page, open the link again and tap them again.", notEnrolled: (w) => `Not set up yet: ${w}. Tap again once they have.`,
         stampTitle: "Safe Box · Seal", stampWhat: "Sealing:", btnStamp: "🔓 Seal these with Face ID", doneStamp: (n) => `Sealed ${n}. Go back to Telegram.`,
+        stampPart: (k, m) => `Sealed ${k}, all saved; ${m} left. Go back to Telegram, tap the seal button again and use Face ID once to finish.`,
+        laterRefused: (word, n, why) => `${word}Sealing stopped at item ${n}: it ${why}; everything sealed before it is saved. Go back to Telegram and tell your assistant.`,
         nothingToStamp: "Nothing left to seal.", viewWhat: "Viewing:", btnView: "🔓 View with Face ID", doneView: "Go back to Telegram when you're done.",
         noPerm: "You don't have permission to see this one.", notStored: "This one isn't in the Safe Box yet.",
         stampAlso: "Also sealing these (check they're things your family saved):", stampLine: (when, what) => `${what}, saved ${when}`,
@@ -321,12 +325,17 @@ async function hand(o, how) {
   const me = await how.me(assertion, credId);
   if (!me) throw new Refuse(0, 0);
   const give = (row) => !row.stamp_only && (!row.win || ((row.for == null || row.for.includes(me.id)) && !!me.packages[slotOf(row)]));
-  const rows = o.list.map((row, i) => [i, row]).filter(([, row]) => give(row) || (row.unstamped && me.packages[slotOf(row)]));
+  // ALB-5194 12-13:只补章那一屏(how.resume)先 finish 认人、领这一单口令,再把要补的一样一样盖、带口令当场交、服务器当场落;
+  // 小的先、大的最后;页被挂起只是暂停,被关掉已落的不丢(重开只列剩下的)。要号、付款、存删确认、看证件照旧:盖好的章跟号一起交。
+  const mine = (row) => !!me.packages[slotOf(row)], resume = !!how.resume;
+  const rows = o.list.map((row, i) => [i, row]).filter(([, row]) => give(row) || (!resume && row.unstamped && mine(row)));
+  const later = !resume ? [] : o.list.map((row, i) => [i, row]).filter(([, row]) => !give(row) && row.unstamped && mine(row))
+    .sort((a, b) => (a[1].bytes || 0) - (b[1].bytes || 0));
   const sealed = [], stamps = [];
-  if (rows.length) {
+  const houseKey = {};
+  if (rows.length || later.length) {
     if (!prf) throw fail("noPrf");
     const kf = await openKeyfile(me.keyfile, prf); mark("keyfile");
-    const houseKey = {};
     for (const [slot, pkg] of Object.entries(me.packages)) {
       const d = new Decrypter(); d.addIdentity(kf.age);
       const sk = (await d.decrypt(unb64(pkg), "text").catch(() => { throw new Refuse(0, 0); })).trim();
@@ -336,40 +345,63 @@ async function hand(o, how) {
       houseKey[slot] = sk;
     }
     mark("unwrap");
-    for (const [i, row] of rows) {
-      const n = i + 1, sk = houseKey[slotOf(row)];
-      if (!sk) throw new Refuse(n, 0);
-      const r = await fetch(`${VAULT}/box/item?r=${encodeURIComponent(rid)}&n=${i}`);
-      if (!r.ok) throw new Refuse(n, 0);
-      const d = new Decrypter(); d.addIdentity(sk);
-      const plain = await d.decrypt(new Uint8Array(await r.arrayBuffer())).catch(() => { throw new Refuse(n, 0); });
-      const inner = innerOf(plain);
-      if (on("L1") && (!inner || FIELDS.some((f) => inner[f] !== row[f]))) { plain.fill(0); throw new Refuse(n, 1); }   // 锁 1
-      if (on("L2") && CLASS_KEY[inner?.类] !== row.把) { plain.fill(0); throw new Refuse(n, 2); }                       // 锁 2
-      const p = splitStamp(plain);
-      let out = plain;
-      if (row.unstamped) {                                                      // 待盖章:盖好、封回这一户这把的户公钥(从户私钥算,不认服务器递的)
-        out = await withStamp(sk, p);
-        stamps.push([i, await sealTo(await identityToRecipient(sk), out)]);
-      } else if (on("ST") && !(await stampOk(sk, p))) { plain.fill(0); throw new Refuse(n, 4, label(row)); }     // 锁 ST:没章 / 章对不上
-      if (give(row)) sealed.push([i, await sealTo(o.eph_pub, out)]);
-      plain.fill(0); out.fill(0);
-    }
+  }
+  async function one(i, row, late = false) {                     // 取第 i 样、解、比(锁 1、2)、核章或盖章 → [盖好封回户公钥那份 | null, 交给一次性公钥那份 | null]
+    const n = i + 1, sk = houseKey[slotOf(row)];
+    if (!sk) throw new Refuse(n, 0);
+    const r = await fetch(`${VAULT}/box/item?r=${encodeURIComponent(rid)}&n=${i}`);
+    if (!r.ok) throw late ? fail("failed") : new Refuse(n, 0);   // 积压那段取不到 = 单子过期 / 断线,不是拒
+    const d = new Decrypter(); d.addIdentity(sk);
+    const plain = await d.decrypt(new Uint8Array(await r.arrayBuffer())).catch(() => { throw new Refuse(n, 0); });
+    const inner = innerOf(plain);
+    if (on("L1") && (!inner || FIELDS.some((f) => inner[f] !== row[f]))) { plain.fill(0); throw new Refuse(n, 1); }   // 锁 1
+    if (on("L2") && CLASS_KEY[inner?.类] !== row.把) { plain.fill(0); throw new Refuse(n, 2); }                       // 锁 2
+    const p = splitStamp(plain);
+    let out = plain, st = null, give1 = null;
+    if (row.unstamped) {                                                      // 待盖章:盖好、封回这一户这把的户公钥(从户私钥算,不认服务器递的)
+      out = await withStamp(sk, p);
+      st = await sealTo(await identityToRecipient(sk), out);
+    } else if (on("ST") && !(await stampOk(sk, p))) { plain.fill(0); throw new Refuse(n, 4, label(row)); }     // 锁 ST:没章 / 章对不上
+    if (give(row)) give1 = await sealTo(o.eph_pub, out);
+    plain.fill(0); out.fill(0);
+    return [st, give1];
+  }
+  const post = async (path, i, ct, key) => {
+    const r = await fetch(`${VAULT}/box/${path}?r=${encodeURIComponent(rid)}&n=${i}`, { method: "POST",
+      headers: { "Content-Type": "application/octet-stream", ...(key ? { Authorization: `Box ${key}` } : {}) }, body: ct });
+    const j = await r.json();
+    if (!j.ok) throw fail("failed");
+    return j;
+  };
+  for (const [i, row] of rows) {
+    const [st, g] = await one(i, row);
+    if (st) stamps.push([i, st]);
+    if (g) sealed.push([i, g]);
   }
   mark("sealed");
-  for (const [path, list] of [["put", sealed], ["stamp", stamps]]) {
-    for (const [i, ct] of list) {
-      const r = await fetch(`${VAULT}/box/${path}?r=${encodeURIComponent(rid)}&n=${i}`, { method: "POST",
-        headers: { "Content-Type": "application/octet-stream" }, body: ct });
-      if (!(await r.json()).ok) throw fail("failed");
-    }
-  }
+  for (const [path, list] of [["put", sealed], ["stamp", stamps]]) for (const [i, ct] of list) await post(path, i, ct);
   mark("put");
   const out = await how.finish(assertion);
   mark("delivered");
   if (!out.ok) throw Object.assign(fail(out.why === "vault_down" ? "down" : "failed"), { out });
   window.__box.sent = sealed.map(([i]) => i); window.__box.stamped = stamps.map(([i]) => i);
-  return { n: sealed.length, stamped: stamps.length, out };
+  window.__box.later = later.length; window.__box.laterDone = 0;
+  let k = 0, part = null;
+  try {
+    if (later.length && !out.later_key) throw fail("failed");   // 服务器没给这一单口令(旧服务器 / 单已没了):剩下的下次补
+    for (const [i, row] of later) {                // 认过人了;逐样盖、带这一单口令当场交,服务器收到就落
+      if (how.progress) how.progress(k, later.length);
+      const [st] = await one(i, row, true);
+      const j = await post("stamp", i, st, out.later_key);
+      if (j.landed !== 1) throw fail("failed");    // 只数服务器真落了的(设计审 M5、I1)
+      window.__box.stamped.push(i); window.__box.laterDone = ++k;
+    }
+  } catch (e) {                                    // 盖好的已落:停在这里不算「一样都没交」
+    if (e instanceof Refuse) throw Object.assign(e, { after: true, word: "" });
+    part = { done: k, left: later.length - k }; window.__box.part = part;
+  }
+  mark("stamped");
+  return { n: sealed.length, stamped: stamps.length + k, out, part };
 }
 
 function clickThen(btn = $("go")) {
@@ -391,11 +423,11 @@ function stampList(rows) {
     return li;
   }));
 }
-function refusedSay(e) { return e.lock === 4 ? L.changed(e.n, e.what || "") : e.lock === 3 ? L.badHouseKey : L.refused(e.n, L.why[e.lock] || L.why[0]); }
+function refusedSay(e) { if (e.after) return L.laterRefused(e.word, e.n, L.why[e.lock] || L.why[0]); return e.lock === 4 ? L.changed(e.n, e.what || "") : e.lock === 3 ? L.badHouseKey : L.refused(e.n, L.why[e.lock] || L.why[0]); }
 async function run(fn, onRefuse) {
   try { await fn(); } catch (e) {
     if (e instanceof Refuse) {                    // 设计审 v8 M3:回一行拒了第几样、哪条锁,不带值
-      if (onRefuse) await onRefuse(e);
+      if (onRefuse && !e.after) await onRefuse(e);   // 号交出以后才拒的(积压那几样):请求已办完,不再报到请求上
       put($("note"), refusedSay(e)); window.__box.refused = { n: e.n, lock: e.lock }; document.title = "DONE-REFUSED";
     } else { put($("note"), L[e.why] || L.failed); window.__box.error = String(e.message || e); document.title = "DONE-ERROR"; }
   }
@@ -470,8 +502,9 @@ async function stampMode() {
   put($("note"), L.working);
   await run(async () => {
     const r = await hand(o, { me: (a, credId) => o.persons.find((p) => p.cred_ids.includes(credId)),
-                              finish: (assertion) => api("stamp_finish", { assertion }) });
-    put($("note"), L.doneStamp(r.out.stamped)); window.__box.result = r.out; document.title = "DONE-OK";
+                              resume: true, finish: (assertion) => api("stamp_finish", { assertion }), progress: (k, n) => put($("note"), L.stampGo(k, n)) });
+    if (r.part) { put($("note"), L.stampPart(r.stamped, r.part.left)); window.__box.result = r.out; document.title = "DONE-PART"; return; }
+    put($("note"), L.doneStamp(r.stamped)); window.__box.result = r.out; document.title = "DONE-OK";
   });
 }
 
