@@ -72,16 +72,16 @@ const T = {
         noPerm: "你没有看这一样的权限。", notStored: "安全盒里还没有这一样。",
         stampAlso: "这一刷顺手盖章（看一眼是不是你们存的）：", stampLine: (when, what) => `${when} 存的 ${what}`,
         when: (d, today) => today ? `${p2(d.getHours())}:${p2(d.getMinutes())}` : `${d.getMonth() + 1}月${d.getDate()}日 ${p2(d.getHours())}:${p2(d.getMinutes())}` },
-  en: { title: "Safe Box", list: "Handing over:", count: (n) => `${n} in total`, btn: "Hand over with Face ID",
+  en: { title: "Safe Box", list: "Handing over:", count: (n) => `${n} in total`, btn: "Hand over with Face\u00a0ID",
         working: "Handing over…", stampGo: (k, n, big) => `Sealing ${k + 1} / ${n}, ${big ? "this one is large and takes about a minute, " : ""}stay on this page…`, done: "Done\nYour assistant has it. You can go back to Telegram.", back: "Back to Telegram",
         refused: (n, why) => `Not handed over: item ${n} ${why}. Nothing was sent. Go back to Telegram and tell your assistant.`,
         changed: (n, what) => `Not handed over: item ${n} "${what}" has been changed. Nothing was sent. Go back to Telegram and ask your assistant to save it again.`,
         why: { 0: "couldn't be opened", 1: "isn't what was listed", 2: "was locked with the wrong key" },
-        paySub: "Face ID confirms the payment. Your card number won't be saved.", payBtn: "💳 Confirm payment with Face ID",
+        paySub: "Face\u00a0ID confirms the payment. Your card number won't be saved.", payBtn: "💳 Confirm payment with Face\u00a0ID",
         cancelPay: "Don't pay, cancel", payCancelled: "Cancelled. This won't be paid. Go back to Telegram.",
         paid: "Confirmed. Go back to Telegram, your assistant will pay now", payDown: "Can't connect right now. Wait a moment and tap again.",
         btnToPin: "🔑 Tap here once they say the keys are ready", pinAlready: "You already have all these keys. Nothing to check. Go back to Telegram.",
-        btnCodes: "🔓 Show everyone's code again with Face ID", btnPin: "🔐 Get the keys with Face ID", pinSave: "🔒 All match, keep them",
+        btnCodes: "🔓 Show everyone's code again with Face\u00a0ID", btnPin: "🔐 Get the keys with Face\u00a0ID", pinSave: "🔒 All match, keep them",
         pinNotYet: "The keys aren't ready yet. Tap the button above again once they say they are.",
         pinHint: "Read this code out on the phone. If it matches your line on their screen, tap \"Matches\". Take as long as you need; just keep this page open.",
         pinRow: (c) => `Your code · ${c}`, pinAgain: "You already have these keys. Only check this code if they've just told you to start over; otherwise someone is tampering, so don't tap.", pinDone: "Saved. From now on this phone checks this key every time and blocks it if it's been swapped. Go back to Telegram.",
@@ -102,20 +102,20 @@ const T = {
         scan: (n) => `saved file ${n}`, site: (d) => `system password for ${d}`,
         cls: { "证件": "IDs", "私密格": "saved private details", "私密文件": "saved files" },
         win: (who, cls, n) => `Also ${up(who)}'s other ${cls} (${n}), so your assistant won't ask you again for 15 minutes`,
-        store: "Saving:", del: "Deleting:", btnConfirm: "🔓 Confirm with Face ID", doneConfirm: "Confirmed. Go back to Telegram.",
-        enrollTitle: "Safe Box · Set up this phone", btnEnroll: "🔐 Make this phone's key with Face ID",
+        store: "Saving:", del: "Deleting:", btnConfirm: "🔓 Confirm with Face\u00a0ID", doneConfirm: "Confirmed. Go back to Telegram.",
+        enrollTitle: "Safe Box · Set up this phone", btnEnroll: "🔐 Make this phone's key with Face\u00a0ID",
         enrolled: "Done. Once they say the keys are ready, tap the button below to get the keys.",
         already: "This phone is already set up.",
         notSynced: "This passkey won't be backed up, so a new phone couldn't open the box. Turn on iCloud Keychain (Passwords) in Settings, then tap again.",
         cutTitle: "Safe Box · Switch over", cutHint: "The household key will go to these people only after each one calls you, the codes match, and you've tapped every line:", cutSolo: "You're the only one in this household, so there are no codes to check.",
         row: (who, keys) => `${who} · gets: ${keys}`, keyName: { "证件": "IDs", "卡和私密": "cards & private" }, sep: ", ",
-        matched: "Matches", btnCut: "🔓 Switch this household over with Face ID",
+        matched: "Matches", btnCut: "🔓 Switch this household over with Face\u00a0ID",
         recovery: "This is the recovery code. Write it on paper and keep it safe (it's how you get back in if every phone is lost):",
         copied: "I've written it down", doneCut: "Switched over. Go back to Telegram.", doneFail: "All tapped, but it didn't go through. Close this page, open the link again and tap them again.", notEnrolled: (w) => `Not set up yet: ${w}. Tap again once they have.`,
-        stampTitle: "Safe Box · Seal", stampWhat: "Sealing:", btnStamp: "🔓 Seal these with Face ID", doneStamp: (n) => `✅ All done: ${n} sealed and saved. You can close this page.`,
-        stampPart: (k, m) => `Sealed ${k}, all saved; ${m} left. Go back to Telegram, tap the seal button again and use Face ID once to finish (if Telegram already says it is all done, no need).`,
+        stampTitle: "Safe Box · Seal", stampWhat: "Sealing:", btnStamp: "🔓 Seal these with Face\u00a0ID", doneStamp: (n) => `✅ All done: ${n} sealed and saved. You can close this page.`,
+        stampPart: (k, m) => `Sealed ${k}, all saved; ${m} left. Go back to Telegram, tap the seal button again and use Face\u00a0ID once to finish (if Telegram already says it is all done, no need).`,
         laterRefused: (word, n, why) => `${word}Sealing stopped at item ${n}: it ${why}; everything sealed before it is saved. Go back to Telegram and tell your assistant.`,
-        nothingToStamp: "Everything here is already sealed. You can close this page.", viewWhat: "Viewing:", btnView: "🔓 View with Face ID", doneView: "Go back to Telegram when you're done.",
+        nothingToStamp: "Everything here is already sealed. You can close this page.", viewWhat: "Viewing:", btnView: "🔓 View with Face\u00a0ID", doneView: "Go back to Telegram when you're done.",
         noPerm: "You don't have permission to see this one.", notStored: "This one isn't in the Safe Box yet.",
         stampAlso: "Also sealing these (check they're things your family saved):", stampLine: (when, what) => `${what}, saved ${when}`,
         when: (d, today) => (today ? "" : `${d.getDate()} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()]} `)
@@ -445,7 +445,7 @@ async function openMode() {
   if (o.pay) {                                       // 整包审 I4:付安全盒里那张卡,整页照线上 k.js 只说付款(他 11-05 07:27)
     L = { ...L, down: L.payDown };                   // 付款页没接上照 k.js 那句,不提安全盒(修后复核 I4 残)
     const head = String(o.headline || L.payBtn);
-    document.title = head; put($("title"), head.replace(" · ", "\n")); $("title").style.whiteSpace = "pre-line";
+    document.title = head; put($("title"), head.replace(" · ", "\n").replace(/([^\u3000-\u9fff]) (?=\d)/g, "$1\u00a0")); $("title").style.whiteSpace = "pre-line";   // 金额跟币种(AUD 23.40)不断开,窄屏折行照线上旧页;中文后面的数(尾号 4242)照常可折,粘上会把「尾号」拆开
     put($("what"), L.paySub); stampList(o.list); put($("go"), L.payBtn);
     const cb = $("cancel");                          // 「不付了」(照 k.js v30 A4):只让这一单付不出,不开任何东西;刷脸前才有
     put(cb, L.cancelPay); cb.hidden = false;
@@ -747,6 +747,6 @@ async function main() {
 }
 
 // 「安全盒 · 补章」这类带副标题的:主标题一行大字,副标题第二行小字(整包审 I2:不然大字把副标题折断;只管长相)
-function subTitle(t) { const [a, b] = String(t).split(" · "); put($("title"), b ? a + "\n" + b : a); $("title").classList.toggle("sub", !!b); }
+function subTitle(t) { const [a, b] = String(t).split(" · "); put($("title"), b ? a.replace(/ /g, "\u00a0") + "\n" + b : a); $("title").classList.toggle("sub", !!b); }   // 大字那行(Safe Box)不折:折了第二个词落到小字行
 
 main();
