@@ -237,10 +237,11 @@ function matchRows(rows, tail = "", onAll = null) {
   const say = async () => {
     const all = done.size === total || !on("C4");
     window.__box.matched = done.size; window.__box.allMatched = all;
-    if (!all) { put($("note"), [L.left(total - done.size), tail].filter(Boolean).join("\n\n")); document.title = "DONE-WAIT"; return; }
+    if (!all) { put($("back"), ""); put($("note"), [L.left(total - done.size), tail].filter(Boolean).join("\n\n")); document.title = "DONE-WAIT"; return; }
     if (onAll && sent !== true) sent = await onAll();
     const ok = !onAll || sent === true;
-    put($("note"), [ok ? L.doneCut : (L[sent] || L.doneFail), tail].filter(Boolean).join("\n\n")); document.title = ok ? "DONE-OK" : "DONE-ERROR";
+    if (ok) { $("go2").hidden = true; put($("what"), ""); showBack(); }   // 都包好了:「作废重来」和叫他点它的那句一起收起,换回 Telegram 键(整包审 B1、复核 I3)
+    put($("note"), ok ? L.doneCut : [L[sent] || L.doneFail, tail].filter(Boolean).join("\n\n")); document.title = ok ? "DONE-OK" : "DONE-ERROR";
   };
   $("list").replaceChildren(...rows.map((r, i) => {
     const li = document.createElement("li"), sp = document.createElement("span");
@@ -407,9 +408,12 @@ async function hand(o, how) {
 }
 
 function clickThen(btn = $("go")) {
-  btn.hidden = false;
+  btn.hidden = false; put($("back"), "");          // 页上又有键要点:回 Telegram 键先收起(到头了下面那段再亮)
   return new Promise((res) => { btn.onclick = res; if (!on("L4") && btn === $("go")) res(); }).then(() => { btn.hidden = true; });
 }
+// 到头了的那一屏写上回 Telegram 键的字(他 12-14 11:26「没有这个按钮…要搞得非常明确」);亮不亮只在 page.css「#back 有字就亮」一处。
+// 每个结局出口显式调一下(不从标题猜);页上还有键要点的屏(登记完接着收钥匙、他那屏没点完、作废键还在)不调。
+const showBack = () => put($("back"), L.back);
 function lines(texts) {
   $("list").replaceChildren(...texts.map((k) => { const li = document.createElement("li"); put(li, k); return li; }));
 }
@@ -431,8 +435,8 @@ async function run(fn, onRefuse) {
     $("bar").hidden = true;                       // 出错就收条:不能一边写没成、一边条还在动(自查 12-13 15:0x)
     if (e instanceof Refuse) {                    // 设计审 v8 M3:回一行拒了第几样、哪条锁,不带值
       if (onRefuse && !e.after) await onRefuse(e);   // 号交出以后才拒的(积压那几样):请求已办完,不再报到请求上
-      put($("note"), refusedSay(e)); window.__box.refused = { n: e.n, lock: e.lock }; document.title = "DONE-REFUSED";
-    } else { put($("note"), L[e.why] || L.failed); window.__box.error = String(e.message || e); document.title = "DONE-ERROR"; }
+      put($("note"), refusedSay(e)); window.__box.refused = { n: e.n, lock: e.lock }; showBack(); document.title = "DONE-REFUSED";
+    } else { put($("note"), L[e.why] || L.failed); window.__box.error = String(e.message || e); showBack(); document.title = "DONE-ERROR"; }
   }
 }
 
@@ -440,7 +444,7 @@ async function run(fn, onRefuse) {
 async function openMode() {
   mark("start");
   const o = await api("order", {}); mark("order");
-  if (!o.ok) { put($("note"), said(o)); document.title = "DONE-ERROR"; return; }
+  if (!o.ok) { put($("note"), said(o)); showBack(); document.title = "DONE-ERROR"; return; }
   const confirm = o.confirm === "store" || o.confirm === "delete";
   if (o.pay) {                                       // 整包审 I4:付安全盒里那张卡,整页照线上 k.js 只说付款(他 11-05 07:27)
     L = { ...L, down: L.payDown };                   // 付款页没接上照 k.js 那句,不提安全盒(修后复核 I4 残)
@@ -454,7 +458,7 @@ async function openMode() {
       cb.disabled = true;
       const r = await api("cancel", {});
       if (!r || !r.ok) { cb.disabled = false; put($("note"), L.payDown); return; }
-      cancelled = true; cb.hidden = true; $("go").hidden = true; put($("note"), L.payCancelled); document.title = "DONE-CANCELLED";
+      cancelled = true; cb.hidden = true; $("go").hidden = true; put($("note"), L.payCancelled); showBack(); document.title = "DONE-CANCELLED";
     };
     await clickThen();
     cb.hidden = true;
@@ -463,7 +467,7 @@ async function openMode() {
     await run(async () => {
       const r = await hand(o, { me: (a, credId) => o.persons.find((p) => p.cred_ids.includes(credId)),
                                 finish: (assertion) => api("deliver", { assertion }) });
-      put($("note"), L.paid); window.__box.delivered = r.n; document.title = "DONE-OK";
+      put($("note"), L.paid); window.__box.delivered = r.n; showBack(); document.title = "DONE-OK";
     }, (e) => api("deliver", { refused: { n: e.n, lock: e.lock } }));
     return;
   }
@@ -485,7 +489,7 @@ async function openMode() {
   await run(async () => {
     const r = await hand(o, { me: (a, credId) => o.persons.find((p) => p.cred_ids.includes(credId)),
                               finish: (assertion) => api("deliver", { assertion }) });
-    put($("note"), confirm ? L.doneConfirm : L.done); if (!confirm) { $("note").classList.add("head"); put($("back"), L.back); }   // 交好那屏的记号:这一句第一行当大标题「交好了」、屏底回 Telegram 键(只管长相;page.css 只认这一个记号)
+    put($("note"), confirm ? L.doneConfirm : L.done); if (!confirm) $("note").classList.add("head"); showBack();   // 交好那屏的记号:这一句第一行当大标题「交好了」、屏底回 Telegram 键(只管长相;page.css 只认这一个记号)
     window.__box.delivered = r.n; document.title = "DONE-OK";
   }, (e) => api("deliver", { refused: { n: e.n, lock: e.lock } }));
 }
@@ -495,7 +499,7 @@ async function stampMode() {
   const o = await api("stamp_order", {});
   if (o.lang === "en" && !h.get("l")) L = T.en;
   document.title = L.stampTitle; subTitle(L.stampTitle);
-  if (!o.ok) { put($("note"), o.why === "nothing_to_stamp" ? L.nothingToStamp : said(o)); document.title = o.why === "nothing_to_stamp" ? "DONE-OK" : "DONE-ERROR"; return; }
+  if (!o.ok) { put($("note"), o.why === "nothing_to_stamp" ? L.nothingToStamp : said(o)); showBack(); document.title = o.why === "nothing_to_stamp" ? "DONE-OK" : "DONE-ERROR"; return; }
   rid = o.order_id;
   put($("what"), L.stampWhat);
   const now = new Date();
@@ -507,8 +511,8 @@ async function stampMode() {
   await run(async () => {
     const r = await hand(o, { me: (a, credId) => o.persons.find((p) => p.cred_ids.includes(credId)),
                               resume: true, finish: (assertion) => api("stamp_finish", { assertion }), progress: (k, n, big) => { put($("note"), L.stampGo(k, n, big)); bar(k, n, big); } });
-    if (r.part) { $("bar").hidden = true; put($("note"), L.stampPart(r.stamped, r.part.left)); window.__box.result = r.out; document.title = "DONE-PART"; return; }
-    put($("note"), L.doneStamp(r.stamped)); bar(1, 1); window.__box.result = r.out; document.title = "DONE-OK";
+    if (r.part) { $("bar").hidden = true; put($("note"), L.stampPart(r.stamped, r.part.left)); window.__box.result = r.out; showBack(); document.title = "DONE-PART"; return; }
+    put($("note"), L.doneStamp(r.stamped)); bar(1, 1); window.__box.result = r.out; showBack(); document.title = "DONE-OK";
   });
 }
 function bar(k, n, big) { const b = $("bar"); b.max = n; if (big) b.removeAttribute("value"); else b.value = k; b.hidden = false; }   // 大件传着时条回到来回跑,不停在 k/n 不动(整包审 I2)
@@ -516,7 +520,7 @@ function bar(k, n, big) { const b = $("bar"); b.max = n; if (big) b.removeAttrib
 // ── #v= 看证件 ──
 async function viewMode() {
   const o = await api("view_order", { items: h.get("v") || "" });
-  if (!o.ok) { put($("note"), said(o)); document.title = "DONE-ERROR"; return; }
+  if (!o.ok) { put($("note"), said(o)); showBack(); document.title = "DONE-ERROR"; return; }
   rid = o.order_id; if (o.lang === "en" && !h.get("l")) L = T.en;
   document.title = L.title; put($("title"), L.title);
   put($("what"), L.viewWhat);
@@ -542,7 +546,7 @@ async function viewMode() {
     }
     $("view").replaceChildren(...nodes);
     window.__box.shown = docs.reduce((a, d) => a + (d.pages ? d.pages.length : 0), 0);
-    put($("note"), L.doneView); document.title = "DONE-OK";
+    put($("note"), L.doneView); showBack(); document.title = "DONE-OK";
   });
 }
 
@@ -551,7 +555,7 @@ async function enrollMode() {
   const b = await api("enroll_begin", {});
   if (b.lang === "en" && !h.get("l")) L = T.en;
   document.title = L.enrollTitle; subTitle(L.enrollTitle);
-  if (!b.ok) { put($("note"), said(b)); document.title = "DONE-ERROR"; return; }
+  if (!b.ok) { put($("note"), said(b)); showBack(); document.title = "DONE-ERROR"; return; }
   if (b.already) { put($("note"), L.already); document.title = "DONE-OK"; return toPin(); }
   put($("go"), L.btnEnroll);
   for (;;) {
@@ -579,7 +583,7 @@ async function enrollMode() {
       if (!out.ok) throw fail(out.why === "vault_down" ? "down" : "failed");
       put($("note"), L.enrolled); document.title = "DONE-OK";
       return toPin();
-    } catch (e) { put($("note"), L[e.why] || L.failed); window.__box.error = String(e.message || e); document.title = "DONE-ERROR"; return; }
+    } catch (e) { put($("note"), L[e.why] || L.failed); window.__box.error = String(e.message || e); showBack(); document.title = "DONE-ERROR"; return; }
   }
 }
 
@@ -592,7 +596,7 @@ async function toPin() {
     const o = await api("pin_order", {});
     if (o.ok) return pinMode(o);
     put($("note"), o.why === "nothing_to_pin" ? L.pinNotYet : said(o));
-    if (o.why !== "nothing_to_pin") { document.title = "DONE-ERROR"; return; }
+    if (o.why !== "nothing_to_pin") { showBack(); document.title = "DONE-ERROR"; return; }
   }
 }
 async function pinMode(o) {
@@ -611,7 +615,7 @@ async function pinMode(o) {
     const old = kf.pins || {};
     const differs = (t) => old[t] && Object.keys(got[t]).some((k) => old[t][k] && old[t][k] !== got[t][k]);
     const ts = Object.keys(got).filter((t) => !old[t] || Object.keys(got[t]).some((k) => old[t][k] !== got[t][k])).sort();
-    if (!ts.length) { put($("note"), L.pinAlready); document.title = "DONE-OK"; return; }
+    if (!ts.length) { put($("note"), L.pinAlready); showBack(); document.title = "DONE-OK"; return; }
     // 钉过、这回递来的不一样:只可能是他作废重来了,或有人在动手脚 —— 不自己判,先写明,再照样对一串(他那屏只用他口令文件里的户公钥算)
     const again = ts.some(differs);
     const code = await personCode(me, got), go = $("go");      // 一人一串:她收的全部户(连已钉的),跟他屏上她那一行比
@@ -630,7 +634,7 @@ async function pinMode(o) {
     for (const t of ts) pins[t] = { ...got[t] };
     const out = await api("pin_finish", { assertion, tenants: ts, keyfile_b64: await sealKeyfile(b64(prf), { ...kf, pins }) });
     if (!out.ok) throw fail(out.why === "vault_down" ? "down" : "failed");
-    put($("note"), L.pinDone); document.title = "DONE-OK";
+    put($("note"), L.pinDone); showBack(); document.title = "DONE-OK";
   });
 }
 
@@ -639,7 +643,7 @@ async function cutMode() {
   const o = await api("cut_order", {});
   if (o.lang === "en" && !h.get("l")) L = T.en;
   document.title = L.cutTitle; subTitle(L.cutTitle);
-  if (!o.ok) { put($("note"), o.why === "not_enrolled" ? L.notEnrolled((o.who || []).join(L.sep)) : said(o)); document.title = "DONE-ERROR"; return; }
+  if (!o.ok) { put($("note"), o.why === "not_enrolled" ? L.notEnrolled((o.who || []).join(L.sep)) : said(o)); showBack(); document.title = "DONE-ERROR"; return; }
   if (o.codes_only) {                                // 交过了、重开这张:刷一下,用他口令文件里钉的户公钥给每人算那行码(I2),不再生成
     put($("go"), L.btnCodes); await clickThen();
     await run(async () => {
@@ -714,13 +718,13 @@ async function voidFlow(getCtx) {
   await clickThen(b2);
   const { o, kf, assertion, prf } = await getCtx();
   const vt = (o.void_tenants || []).filter((t) => (kf.pins || {})[t]);
-  if (!vt.length) { put($("note"), L.voidNone); document.title = "DONE-ERROR"; return; }
+  if (!vt.length) { put($("note"), L.voidNone); showBack(); document.title = "DONE-ERROR"; return; }
   const pins = { ...(kf.pins || {}) }, seen = { ...(kf.seen || {}) };
   for (const t of vt) { delete pins[t]; delete seen[t]; }
   const out = await api("cut_void", { assertion, tenants: vt, kf_fp: o.kf_fp,
     owner_keyfile_b64: await sealKeyfile(b64(prf), { ...kf, pins, seen }) });
   if (!out.ok) throw fail(out.why === "vault_down" ? "down" : "failed");
-  lines([]); put($("what"), ""); put($("note"), L.voided(vt.length)); window.__box.voided = vt; document.title = "DONE-OK";
+  lines([]); put($("what"), ""); put($("note"), L.voided(vt.length)); window.__box.voided = vt; showBack(); document.title = "DONE-OK";
 }
 
 async function main() {
@@ -742,7 +746,7 @@ async function main() {
     return;
   }
   const modes = { u: openMode, e: enrollMode, c: cutMode, s: stampMode, v: viewMode };
-  if (!modes[MODE]) { put($("note"), L.failed); document.title = "DONE-ERROR"; return; }
+  if (!modes[MODE]) { put($("note"), L.failed); showBack(); document.title = "DONE-ERROR"; return; }
   await modes[MODE]();
 }
 
