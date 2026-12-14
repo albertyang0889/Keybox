@@ -2,7 +2,7 @@
    只管长相;开盒交好那一屏只认 page.mjs 在交好那句上记的 #note.head(✓、大字、回 Telegram 键),别的屏结局照线上 */
 @font-face{font-family:BoxTitle;src:url(title.woff2) format("woff2");font-weight:900;font-display:swap}
 :root{--fg:#fbf8f1;--soft:rgba(251,248,241,.78);--muted:rgba(251,248,241,.6);--hair:rgba(251,248,241,.16);
-  --cream:#f2ecdf;--ink:#1c201b;--bad:#ff8a80;--glass:rgba(16,20,16,.38);color-scheme:dark}
+  --cream:#f2ecdf;--ink:#1c201b;--go:#1b7a43;--bad:#ff8a80;--glass:rgba(16,20,16,.38);color-scheme:dark}
 .page-gutter{padding-left:max(32px,var(--gutter,0px),env(safe-area-inset-left,0px))!important;
   padding-right:max(32px,var(--gutter,0px),env(safe-area-inset-right,0px))!important;box-sizing:border-box!important}
 *{box-sizing:border-box}
@@ -40,12 +40,12 @@ li:first-child{border-top:0}
 li:has(.ok){justify-content:space-between;text-align:left;font-size:17px}
 #count{color:var(--muted);font-size:13px;letter-spacing:.2em;margin:4px 0 48px}
 button{font:inherit;cursor:pointer;border:0;-webkit-tap-highlight-color:transparent}
-/* 主键:奶白胶囊,压在屏底 */
+/* 主键:实心绿胶囊,压在屏底(他 12-14 11:26「按钮颜色不能是白色的…最好是绿色」;宽度、字重照样图不动) */
 #go,#back{display:flex;align-items:center;justify-content:center;gap:12px;align-self:center;width:min(100%,73vw);margin:auto 0 0;padding:13px 22px;
-  border-radius:999px;background:var(--cream);color:var(--ink);font-size:17px;font-weight:500;letter-spacing:.03em;text-decoration:none;
+  border-radius:999px;background:var(--go);color:var(--fg);font-size:17px;font-weight:500;letter-spacing:.03em;text-decoration:none;
   box-shadow:0 10px 30px rgba(0,0,0,.28);transition:transform .15s,opacity .2s}   /* 照他认的样图(他 23:08「要跟着他这个设计做」):约 3/4 整屏宽(样图量 73%)、矮、字常规粗细;字长的(英文付款键)在这个宽里折行,不撑宽 */
 #go.face::before{content:"";width:24px;height:24px;flex:none;
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231c201b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8V6a3 3 0 0 1 3-3h2M16 3h2a3 3 0 0 1 3 3v2M21 16v2a3 3 0 0 1-3 3h-2M8 21H6a3 3 0 0 1-3-3v-2'/%3E%3Cpath d='M9 9.5v1M15 9.5v1M12 9.5v3.5h-1M9.5 16a4 4 0 0 0 5 0'/%3E%3C/svg%3E") center/contain no-repeat}
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fbf8f1' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8V6a3 3 0 0 1 3-3h2M16 3h2a3 3 0 0 1 3 3v2M21 16v2a3 3 0 0 1-3 3h-2M8 21H6a3 3 0 0 1-3-3v-2'/%3E%3Cpath d='M9 9.5v1M15 9.5v1M12 9.5v3.5h-1M9.5 16a4 4 0 0 0 5 0'/%3E%3C/svg%3E") center/contain no-repeat}
 #back::after{content:"→";font-size:20px;font-weight:400;line-height:1}
 #go:active,#back:active{transform:scale(.98)}
 #go:disabled{opacity:.55}
@@ -79,8 +79,9 @@ button{font:inherit;cursor:pointer;border:0;-webkit-tap-highlight-color:transpar
 #note.head::first-line{font-family:BoxTitle,"Songti SC","Noto Serif CJK SC","Noto Serif SC",serif;font-weight:900;
   font-size:clamp(40px,13vw,56px);letter-spacing:.14em;line-height:1.9}
 :root:has(#note.head) #bar{display:none!important}
-:root:has(#note.head) #back{display:flex}
+#back:not(:empty){display:flex}   /* 回 Telegram 键:page.mjs 到头了才写字,有字就亮(每个结局屏,不只交好那屏) */
 #back{order:1}   /* 屏底最后一颗:看证件那屏 #view 在它后面,不能被它压在下面 */
+:root:has(#view img) #back{position:sticky;bottom:calc(36px + env(safe-area-inset-bottom));z-index:1}   /* 看证件那屏:证件图(多是竖拍)比一屏长时,回键贴在看得见的那屏底边,滑到底回到图下面原位;照线上旧看证件页 miniapp/show.html:32 的做法。只管这一屏;别的屏照线上,内容长了键在页尾(Vera 12-14 15:39 撤回「长屏不用划」那条尺) */
 h1[style*=pre-line]{font-size:30px;letter-spacing:.06em;margin-left:.06em}   /* 付款那屏标题是一句话(谁 · 付什么),字收小 */
 @media (max-width:360px){h1[style*=pre-line]{font-size:24px}}   /* 320 宽小屏:付款那句标题收小,不出屏(375 宽起照样图不变) */
 @keyframes pop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
