@@ -81,6 +81,7 @@ button{font:inherit;cursor:pointer;border:0;-webkit-tap-highlight-color:transpar
 :root:has(#note.head) #bar{display:none!important}
 #back:not(:empty){display:flex}   /* 回 Telegram 键:page.mjs 到头了才写字,有字就亮(每个结局屏,不只交好那屏) */
 #back{order:1}   /* 屏底最后一颗:看证件那屏 #view 在它后面,不能被它压在下面 */
+:root:has(#view img) #back{position:sticky;bottom:calc(36px + env(safe-area-inset-bottom));z-index:1}   /* 看证件那屏:证件图(多是竖拍)比一屏长时,回键贴在看得见的那屏底边,滑到底回到图下面原位;照线上旧看证件页 miniapp/show.html:32 的做法。只管这一屏;别的屏照线上,内容长了键在页尾(Vera 12-14 15:39 撤回「长屏不用划」那条尺) */
 h1[style*=pre-line]{font-size:30px;letter-spacing:.06em;margin-left:.06em}   /* 付款那屏标题是一句话(谁 · 付什么),字收小 */
 @media (max-width:360px){h1[style*=pre-line]{font-size:24px}}   /* 320 宽小屏:付款那句标题收小,不出屏(375 宽起照样图不变) */
 @keyframes pop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
