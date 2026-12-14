@@ -1,5 +1,5 @@
 /* 安全盒页(他 12-13 19:14「做好看一点」、19:38 认了时尚杂志大片风那张样图:林间实景照、标题大而粗、其余居中、奶白胶囊键)。
-   只管长相;开盒交好那一屏只认 page.mjs 在交好那句上记的 #note.head(✓、大字、回 Telegram 键),别的屏结局照线上 */
+   只管长相;开盒交好那一屏只认 page.mjs 在交好那句上记的 #note.head(✓、大字、回 Telegram 键);每个结局屏结论句在上、回键紧跟(文末) */
 @font-face{font-family:BoxTitle;src:url(title.woff2) format("woff2");font-weight:900;font-display:swap}
 :root{--fg:#fbf8f1;--soft:rgba(251,248,241,.78);--muted:rgba(251,248,241,.6);--hair:rgba(251,248,241,.16);
   --cream:#f2ecdf;--ink:#1c201b;--go:#1b7a43;--bad:#ff8a80;--glass:rgba(16,20,16,.38);color-scheme:dark}
@@ -40,7 +40,7 @@ li:first-child{border-top:0}
 li:has(.ok){justify-content:space-between;text-align:left;font-size:17px}
 #count{color:var(--muted);font-size:13px;letter-spacing:.2em;margin:4px 0 48px}
 button{font:inherit;cursor:pointer;border:0;-webkit-tap-highlight-color:transparent}
-/* 主键:实心绿胶囊,压在屏底(他 12-14 11:26「按钮颜色不能是白色的…最好是绿色」;宽度、字重照样图不动) */
+/* 主键:实心绿胶囊,刷脸前那颗压在屏底;结局屏的回 Telegram 键另见文末紧跟结论句(他 12-14 11:26「按钮颜色不能是白色的…最好是绿色」;宽度、字重照样图不动) */
 #go,#back{display:flex;align-items:center;justify-content:center;gap:12px;align-self:center;width:min(100%,73vw);margin:auto 0 0;padding:13px 22px;
   border-radius:999px;background:var(--go);color:var(--fg);font-size:17px;font-weight:500;letter-spacing:.03em;text-decoration:none;
   box-shadow:0 10px 30px rgba(0,0,0,.28);transition:transform .15s,opacity .2s}   /* 照他认的样图(他 23:08「要跟着他这个设计做」):约 3/4 整屏宽(样图量 73%)、矮、字常规粗细;字长的(英文付款键)在这个宽里折行,不撑宽 */
@@ -65,7 +65,7 @@ button{font:inherit;cursor:pointer;border:0;-webkit-tap-highlight-color:transpar
   box-shadow:0 0 0 1px var(--cream) inset}
 .ok:disabled,.ok.on{background:var(--cream);color:var(--ink)}
 #view img{display:block;max-width:100%;margin:14px auto;border-radius:14px}
-/* 开盒「交好了」那一屏(page.mjs 只在交好那句上记 #note.head):✓、大字在上,交了的几样小字在下,屏底一颗回 Telegram 键;别的屏结局照线上 */
+/* 开盒「交好了」那一屏(page.mjs 只在交好那句上记 #note.head):✓、大字在上,交了的几样小字在下,紧跟一颗回 Telegram 键 */
 #mark,#back{display:none}
 :root:has(#note.head) :is(.lock,h1,#what,#count){display:none}
 :root:has(#note.head) :is(#mark,#note){order:-1}   /* ✓ 和「交好了」排最上;交了哪几样(连「15 分钟内不用再刷」那句)小字留在下面 */
@@ -80,9 +80,18 @@ button{font:inherit;cursor:pointer;border:0;-webkit-tap-highlight-color:transpar
   font-size:clamp(40px,13vw,56px);letter-spacing:.14em;line-height:1.9}
 :root:has(#note.head) #bar{display:none!important}
 #back:not(:empty){display:flex}   /* 回 Telegram 键:page.mjs 到头了才写字,有字就亮(每个结局屏,不只交好那屏) */
-#back{order:1}   /* 屏底最后一颗:看证件那屏 #view 在它后面,不能被它压在下面 */
-:root:has(#view img) #back{position:sticky;bottom:calc(36px + env(safe-area-inset-bottom));z-index:1}   /* 看证件那屏:证件图(多是竖拍)比一屏长时,回键贴在看得见的那屏底边,滑到底回到图下面原位;照线上旧看证件页 miniapp/show.html:32 的做法。只管这一屏;别的屏照线上,内容长了键在页尾(Vera 12-14 15:39 撤回「长屏不用划」那条尺) */
+/* 到头了(键有字)的每个结局屏:结论那句在上、绿键紧跟在它下面,清单、证件图、进度条排到键下面(他 12-14 18:29「上面要写清楚已经怎么样了…按钮要往上面一点，不要放在最下面」)。
+   只把别的往下推、不动 .lock/h1/#mark/#note 的先后,交好那屏(#note.head)照原样 ✓、大字、键(设计审 I1);只放大不加粗,长句折行不断粗(I3) */
+:root:has(#back:not(:empty)) :is(#what,#list,#count,#stampWhat,#stamps,#bar,#code,#go2,#view){order:1}
+:root:has(#back:not(:empty)) #back{margin:28px 0 0}
+:root:has(#back:not(:empty)) #note:not(.head){color:var(--fg);font-size:19px;line-height:1.6;margin-top:8px}
+:root:has(#back:not(:empty)) :is(#what,#stampWhat){margin-top:36px}
+:root:has(#note.head) #stampWhat{margin-top:14px!important}   /* 交好那屏的盖章小字照原来 14px(整包审 M1;复核 M1::not(~) 选不到排在前面的兄弟) */
+:root:has(#back:not(:empty)) #what:empty + #list{margin-top:28px}   /* 换上那屏没有引子,清单不贴绿键(复核 M2) */
 h1[style*=pre-line]{font-size:30px;letter-spacing:.06em;margin-left:.06em}   /* 付款那屏标题是一句话(谁 · 付什么),字收小 */
 @media (max-width:360px){h1[style*=pre-line]{font-size:24px}}   /* 320 宽小屏:付款那句标题收小,不出屏(375 宽起照样图不变) */
 @keyframes pop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
 @media (prefers-reduced-motion:reduce){:root:has(#note.head) #mark{animation:none}}   /* 跟开 ✓ 那条同一特异度,才盖得住(整包审 I1) */
+
+/* 刷完那屏只留一句 + 回键(他 12-14 21:06):清单、说明、码都收起;看证件的图(#view)、换上没包上时的作废键(#go2)照留 */
+:root:has(#back:not(:empty)) :is(.lock,h1,#what,#list,#count,#stampWhat,#stamps,#code,#go,#cancel){display:none!important}
