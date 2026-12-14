@@ -37,86 +37,86 @@ const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 const up = (s) => String(s || "").replace(/^[a-z]/, (c) => c.toUpperCase());   // 户名照人名写法大写开头(他 12-13 19:2x「A 要打头大写」)
 const T = {
   zh: { title: "安全盒", list: "这次使用", count: (n) => `共 ${n} 样`, btn: "刷脸交出", working: "正在交…", stampGo: (k, n, big) => `正在补 ${k + 1} / ${n}，${big ? "这一样大，约一分钟，" : ""}别切走…`,
-        done: "交好了\n助手已经收到，可以回 Telegram 了", back: "回到 Telegram", refused: (n, why) => `没交：第 ${n} 样${why}，一样都没交出去。回 Telegram 跟助理说一声。`,
-        changed: (n, what) => `没交：第 ${n} 样「${what}」被改过，一样都没交出去。回 Telegram 跟助理说一声，请他重存这一样。`,
+        done: "交好了\n助手已经收到，可以回 Telegram 了", back: "回到 Telegram", ok: "刷好了", refused: (n, why) => `没办成：第 ${n} 样${why}，什么都没动\n回 Telegram 跟助理说一声`,
+        changed: (n, what) => `没办成：第 ${n} 样「${what}」被改过，什么都没动\n回 Telegram 跟助理说一声，请他重存这一样`,
         why: { 0: "解不开", 1: "里面装的跟列给你看的不是同一样", 2: "封它的那把钥匙不对" },
         paySub: "刷脸就是确认付款，卡号不会被保存", payBtn: "💳 刷脸确认付款", cancelPay: "不付了，取消",
-        payCancelled: "取消了，这笔不会付。回 Telegram 就行。", paid: "确认好了，回 Telegram 就行，助手这就去付",
-        payDown: "这会儿没连上，稍等一下再点一次。",
-        btnToPin: "🔑 他说钥匙生成好了，点这里收钥匙", pinAlready: "这几把钥匙你都收好了，不用再对。回 Telegram 就行。", btnCodes: "🔓 刷脸再看一遍每人的\u2060码", btnPin: "🔐 刷脸收钥匙", pinSave: "🔒 都对上了，收下",
+        payCancelled: "取消了，这笔不会付\n可以回 Telegram 了", paid: "确认好了，助手这就去付\n可以回 Telegram 了",
+        payDown: "这会儿没连上\n过一会儿回 Telegram 再点一次那颗键", cancelDown: "这会儿没连上，稍等一下再点一次。",
+        btnToPin: "🔑 他说钥匙生成好了，点这里收钥匙", pinAlready: "这几把钥匙你都收好了，不用再对\n可以回 Telegram 了", btnCodes: "🔓 刷脸再看一遍每人的\u2060码", btnPin: "🔐 刷脸收钥匙", pinSave: "🔒 都对上了，收下",
         pinNotYet: "他那边钥匙还没生成好。等他说好了，再点一次上面那颗键。",
         pinHint: "电话里把下面这串码念给他听，跟他屏上你那一行一样，就点「对上了」。等多久都行，这页开着就好。",
-        pinRow: (c) => `你的码 · ${c}`, pinAgain: "你已经收过钥匙了。只有他刚跟你说了「作废重来」，才跟他对这串码；不然就是有人在动手脚，别点。", pinDone: "收好了。以后每次开，这台手机都会先核这把钥匙，被换过会直接拦下。回 Telegram 就行。",
-        houseCodes: "钥匙生成好了，每人跟你对上、你全点完才包给他们。等你要换的几户都生成好，再电话请每人点「收钥匙」，她念的码跟下面哪一行一样，就点那一行的「对上了」（点错了再点一下取消）；有一行一直没人打来，就点「作废重来」：", left: (n) => `还有 ${n} 行没点「对上了」，点完才算换好。`, btnVoid: "有人对不上，作废重来", voidHint: "作废还没封好的这几户，你再点各户链接重新换一次，家里人再收一次钥匙。", voided: (n) => `作废了 ${n} 户。回 Telegram 重新点各户的链接再换一次。`, voidNone: "这几户都已经封好了，不能作废。回 Telegram 跟助理说一声。", houseRow: (who, c) => `${who} · ${c}`, houseRowBad: (who) => `${who} · 这个人的钥匙前后不一样，点「作废重来」`,
-        stale: "没交：你在另一张屏上已经先做完了一户，这张是那之前打开的。请回 Telegram 重新点开这一户的链接再做一次（刚才这张显示的恢复码不用记）。",
-        badHouseKey: "没交：安全盒递来的这一户的钥匙跟你手机上记的那把对不上，一样都没交出去。回 Telegram 跟助理说一声。",
+        pinRow: (c) => `你的码 · ${c}`, pinAgain: "你已经收过钥匙了。只有他刚跟你说了「作废重来」，才跟他对这串码；不然就是有人在动手脚，别点。", pinDone: "收好了，以后每次开，这台手机都会先核这把钥匙，被换过会直接拦下\n可以回 Telegram 了",
+        houseCodes: "钥匙生成好了，每人跟你对上、你全点完才包给他们。等你要换的几户都生成好，再电话请每人点「收钥匙」，她念的码跟下面哪一行一样，就点那一行的「对上了」（点错了再点一下取消）；有一行一直没人打来，就点「作废重来」：", left: (n) => `还有 ${n} 行没点「对上了」，点完才算换好。`, btnVoid: "有人对不上，作废重来", voidHint: "作废还没封好的这几户，你再点各户链接重新换一次，家里人再收一次钥匙。", voided: (n) => `作废了 ${n} 户\n回 Telegram 重新点各户的链接再换一次`, voidNone: "这几户都已经封好了，不能作废\n回 Telegram 跟助理说一声", houseRow: (who, c) => `${who} · ${c}`, houseRowBad: (who) => `${who} · 这个人的钥匙前后不一样，点「作废重来」`,
+        stale: "没交：你在另一张屏上已经先做完了一户，这张是那之前打开的\n回 Telegram 重新点开这一户的链接再做一次（刚才这张显示的恢复码不用记）",
+        badHouseKey: "没办成：安全盒递来的这一户的钥匙跟你手机上记的那把对不上，什么都没动\n回 Telegram 跟助理说一声",
         toSafari: "正在打开 Safari…", toSafariSlow: "没跳过去？点右上角 ⋯，选「在 Safari 中打开」。",
-        gone: "这件已经不在等了，要的话跟助理再说一声。", down: "安全盒这会儿没接上，稍等一下再点一次。",
-        failed: "没成，回 Telegram 重新点一下。", noPrf: "这把通行密钥给不出开盒子要的那一样，回 Telegram 跟助理说一声。",
+        gone: "这件已经不在等了\n要的话回 Telegram 跟助理再说一声", noKey: "没成：这次刷脸没解开你的钥匙，什么都没动\n回 Telegram 跟助理说一声", cantDo: "没成：这一单安全盒办不了\n回 Telegram 跟助理说一声", windowClosed: "换上的时间已经过了\n回 Telegram 跟助理说一声", tooBig: "这一样跟别的一起太大，这次没给", down: "安全盒这会儿没接上\n过一会儿回 Telegram 再点一次那颗键",
+        failed: "没成\n回 Telegram 重新点一下那颗键", noPrf: "这把通行密钥给不出开盒子要的那一样\n回 Telegram 跟助理说一声",
         doc: { passport: "护照", licence: "驾照", medicare: "Medicare 卡", concession: "优惠卡", visa: "签证", other: "证件" },
         of: (who, what) => (who ? `${up(who)} 的${/^[A-Za-z0-9]/.test(what) ? " " : ""}${what}` : what), card: (net, l4) => `${net} 尾号 ${l4} 那张卡`, form: (n) => `私密格 ${n}`,
         scan: (n) => `文件 ${n}`, site: (d) => `${d} 的系统密码`,
         cls: { "证件": "证件", "私密格": "私密格", "私密文件": "私密文件" },
         win: (who, cls, n) => `另外 ${up(who)} 的${cls} ${n} 样，15 分钟内助手不用再叫你刷`,
-        store: "这次存：", del: "这次删：", btnConfirm: "🔓 刷脸确认", doneConfirm: "确认好了，回 Telegram 就行",
+        store: "这次存：", del: "这次删：", btnConfirm: "🔓 刷脸确认", doneConfirm: "确认好了\n可以回 Telegram 了", doneStore: "存好了\n可以回 Telegram 了", doneDelete: "删好了\n可以回 Telegram 了",
         enrollTitle: "安全盒 · 登记这台手机", btnEnroll: "🔐 刷脸建这台手机的钥\u2060匙", enrolled: "建好了。等他说钥匙生成好了，再点下面那颗键收钥匙。",
-        already: "这台手机已经登记过了。", notSynced: "这把通行密钥不会同步备份，换手机就开不了。请在设置里打开 iCloud 钥匙串（密码），再点一次。",
+        already: "这台手机已经登记过了。", notSynced: "这把通行密钥不会同步备份，换手机就开不了\n在设置里打开 iCloud 钥匙串（密码），再点一次上面那颗键",
         cutTitle: "安全盒 · 换上", cutHint: "这一户会包给这几个人，每人打电话跟你对上码、你全点完才包：", cutSolo: "这一户只有你自己，不用跟谁对码。",
         row: (who, keys) => `${who} · 包给他：${keys}`, keyName: { "证件": "证件", "卡和私密": "卡和私密" }, sep: "、",
         matched: "对上了", btnCut: "🔓 刷脸换上这一户", recovery: "这是恢复码，抄在纸上收好（手机全丢了靠它找回）：", copied: "抄好了",
-        doneCut: "换好了，回 Telegram 就行", doneFail: "都点了，但没交上去。关掉页再点一次链接、重新点一遍。", notEnrolled: (w) => `还有人没登记：${w}。等他们登记好再点。`,
-        stampTitle: "安全盒 · 补章", stampWhat: "这次补章：", btnStamp: "🔓 刷脸补章", doneStamp: (n) => `✅ 全部补完了，${n} 样都存好了，可以关掉这页。`,
-        stampPart: (k, m) => `补好了 ${k} 样，都存下了；还剩 ${m} 样。回 Telegram 再点一下那颗补章按钮，刷一次脸补完（Telegram 里已经说补完了的，就不用再点）。`,
-        laterRefused: (word, n, why) => `${word}补章停在第 ${n} 样：${why}，前面补好的都存下了。回 Telegram 跟助理说一声。`,
-        nothingToStamp: "这一户已经全部补完了，可以关掉这页。", viewWhat: "这次看：", btnView: "🔓 刷脸看", doneView: "看完回 Telegram 就行",
-        noPerm: "你没有看这一样的权限。", notStored: "安全盒里还没有这一样。",
+        doneCut: "换好了\n可以回 Telegram 了", doneFail: "都点了，但没交上去\n关掉页，回 Telegram 再点一次链接、重新点一遍", notEnrolled: (w) => `还有人没登记：${w}\n等他们登记好，回 Telegram 再点一次`,
+        stampTitle: "安全盒 · 补章", stampWhat: "这次补章：", btnStamp: "🔓 刷脸补章", doneStamp: (n) => `✅ 全部补完了，${n} 样都存好了\n可以回 Telegram 了`,
+        stampPart: (k, m) => `补好了 ${k} 样，都存下了；还剩 ${m} 样\n回 Telegram 再点一下那颗补章按钮，刷一次脸补完（Telegram 里已经说补完了的，就不用再点）。`,
+        laterRefused: (word, n, why) => `${word}补章停在第 ${n} 样：${why}，补好的都存下了\n回 Telegram 跟助理说一声`,
+        nothingToStamp: "这一户已经全部补完了\n可以回 Telegram 了", viewWhat: "这次看：", btnView: "🔓 刷脸看", doneView: "看到了，证件在下面\n看完可以回 Telegram 了", noneShown: "这几样都没看到，原因在下面\n可以回 Telegram 了",
+        noPerm: "你没有看这一样的权限\n可以回 Telegram 了", notStored: "安全盒里还没有这一样\n可以回 Telegram 了",
         stampAlso: "这一刷顺手盖章（看一眼是不是你们存的）：", stampLine: (when, what) => `${when} 存的 ${what}`,
         when: (d, today) => today ? `${p2(d.getHours())}:${p2(d.getMinutes())}` : `${d.getMonth() + 1}月${d.getDate()}日 ${p2(d.getHours())}:${p2(d.getMinutes())}` },
-  en: { title: "Safe Box", list: "Handing over:", count: (n) => `${n} in total`, btn: "Hand over with Face\u00a0ID",
+  en: { title: "Safe Box", ok: "Done", list: "Handing over:", count: (n) => `${n} in total`, btn: "Hand over with Face\u00a0ID",
         working: "Handing over…", stampGo: (k, n, big) => `Sealing ${k + 1} / ${n}, ${big ? "this one is large and takes about a minute, " : ""}stay on this page…`, done: "Done\nYour assistant has it. You can go back to Telegram.", back: "Back to Telegram",
-        refused: (n, why) => `Not handed over: item ${n} ${why}. Nothing was sent. Go back to Telegram and tell your assistant.`,
-        changed: (n, what) => `Not handed over: item ${n} "${what}" has been changed. Nothing was sent. Go back to Telegram and ask your assistant to save it again.`,
+        refused: (n, why) => `Didn't go through: item ${n} ${why}. Nothing was changed.\nGo back to Telegram and tell your assistant.`,
+        changed: (n, what) => `Didn't go through: item ${n} "${what}" has been changed. Nothing was changed.\nGo back to Telegram and ask your assistant to save it again.`,
         why: { 0: "couldn't be opened", 1: "isn't what was listed", 2: "was locked with the wrong key" },
         paySub: "Face\u00a0ID confirms the payment. Your card number won't be saved.", payBtn: "💳 Confirm payment with Face\u00a0ID",
-        cancelPay: "Don't pay, cancel", payCancelled: "Cancelled. This won't be paid. Go back to Telegram.",
-        paid: "Confirmed. Go back to Telegram, your assistant will pay now", payDown: "Can't connect right now. Wait a moment and tap again.",
-        btnToPin: "🔑 Tap here once they say the keys are ready", pinAlready: "You already have all these keys. Nothing to check. Go back to Telegram.",
+        cancelPay: "Don't pay, cancel", payCancelled: "Cancelled. This won't be paid.\nYou can go back to Telegram.",
+        paid: "Confirmed. Your assistant will pay now.\nYou can go back to Telegram.", payDown: "Can't connect right now.\nGo back to Telegram in a moment and tap the button again.", cancelDown: "Can't connect right now. Wait a moment and tap again.",
+        btnToPin: "🔑 Tap here once they say the keys are ready", pinAlready: "You already have all these keys. Nothing to check.\nYou can go back to Telegram.",
         btnCodes: "🔓 Show everyone's code again with Face\u00a0ID", btnPin: "🔐 Get the keys with Face\u00a0ID", pinSave: "🔒 All match, keep\u00a0them",
         pinNotYet: "The keys aren't ready yet. Tap the button above again once they say they are.",
         pinHint: "Read this code out on the phone. If it matches your line on their screen, tap \"Matches\". Take as long as you need; just keep this page open.",
-        pinRow: (c) => `Your code · ${c}`, pinAgain: "You already have these keys. Only check this code if they've just told you to start over; otherwise someone is tampering, so don't tap.", pinDone: "Saved. From now on this phone checks this key every time and blocks it if it's been swapped. Go back to Telegram.",
+        pinRow: (c) => `Your code · ${c}`, pinAgain: "You already have these keys. Only check this code if they've just told you to start over; otherwise someone is tampering, so don't tap.", pinDone: "Saved. From now on this phone checks this key every time and blocks it if it's been swapped.\nYou can go back to Telegram.",
         houseCodes: "The keys are ready. Each person only gets them once their code matches yours and you've tapped every line. Once every household you're switching is ready, call each person and ask them to tap \"Get the keys\". When the code they read out is the same as a line below, tap \"Matches\" on that line (tap it again to undo); if a line's person never calls, tap \"start over\":",
         left: (n) => `${n} line${n === 1 ? "" : "s"} not tapped yet. It's only switched over once every line is tapped.`,
         btnVoid: "Someone's code doesn't match, start over", voidHint: "This cancels the households not sealed yet. Open each household's link again to redo it, and everyone gets the keys again.",
-        voided: (n) => `Cancelled ${n} household${n === 1 ? "" : "s"}. Go back to Telegram and open each household's link again.`, voidNone: "These households are already sealed and can't be cancelled. Go back to Telegram and tell your assistant.",
+        voided: (n) => `Cancelled ${n} household${n === 1 ? "" : "s"}.\nGo back to Telegram and open each household's link again.`, voidNone: "These households are already sealed and can't be cancelled.\nGo back to Telegram and tell your assistant.",
         houseRow: (who, c) => `${who} · ${c}`, houseRowBad: (who) => `${who} · this person's key isn't the same everywhere, tap "start over"`,
-        stale: "Not saved: you finished another household on a different screen after this one was opened. Go back to Telegram and open this household's link again (ignore the recovery code shown here).",
-        badHouseKey: "Not handed over: the household key Safe Box sent doesn't match the one your phone remembers. Nothing was sent. Go back to Telegram and tell your assistant.",
+        stale: "Not saved: you finished another household on a different screen after this one was opened.\nGo back to Telegram and open this household's link again (ignore the recovery code shown here).",
+        badHouseKey: "Didn't go through: the household key Safe Box sent doesn't match the one your phone remembers. Nothing was changed.\nGo back to Telegram and tell your assistant.",
         toSafari: "Opening Safari…", toSafariSlow: "Didn't switch? Tap ⋯ at the top right and choose \"Open in Safari\".",
-        gone: "This isn't waiting any more. If you still need it, just tell your assistant.",
-        down: "Safe Box isn't reachable right now. Wait a moment and tap again.",
-        failed: "That didn't work. Go back to Telegram and tap again.",
-        noPrf: "This passkey can't open the box. Go back to Telegram and tell your assistant.",
+        gone: "This isn't waiting any more.\nIf you still need it, go back to Telegram and tell your assistant.", noKey: "That didn't work: this Face\u00a0ID didn't unlock your key. Nothing was changed.\nGo back to Telegram and tell your assistant.", cantDo: "That didn't work: Safe Box can't do this one.\nGo back to Telegram and tell your assistant.", windowClosed: "The switch-over window has closed.\nGo back to Telegram and tell your assistant.", tooBig: "Too large to show with the others this time.",
+        down: "Safe Box isn't reachable right now.\nGo back to Telegram in a moment and tap the button again.",
+        failed: "That didn't work.\nGo back to Telegram and tap the button again.",
+        noPrf: "This passkey can't open the box.\nGo back to Telegram and tell your assistant.",
         doc: { passport: "passport", licence: "licence", medicare: "Medicare card", concession: "concession card", visa: "visa", other: "ID" },
         of: (who, what) => (who ? `${up(who)}'s ${what}` : what), card: (net, l4) => `${net} card ending ${l4}`, form: (n) => `saved ${n}`,
         scan: (n) => `saved file ${n}`, site: (d) => `system password for ${d}`,
         cls: { "证件": "IDs", "私密格": "saved private details", "私密文件": "saved files" },
         win: (who, cls, n) => `Also ${up(who)}'s other ${cls} (${n}), so your assistant won't ask you again for 15 minutes`,
-        store: "Saving:", del: "Deleting:", btnConfirm: "🔓 Confirm with Face\u00a0ID", doneConfirm: "Confirmed. Go back to Telegram.",
+        store: "Saving:", del: "Deleting:", btnConfirm: "🔓 Confirm with Face\u00a0ID", doneConfirm: "Confirmed.\nYou can go back to Telegram.", doneStore: "Saved.\nYou can go back to Telegram.", doneDelete: "Deleted.\nYou can go back to Telegram.",
         enrollTitle: "Safe Box · Set up this phone", btnEnroll: "🔐 Make this phone's key with Face\u00a0ID",
         enrolled: "Done. Once they say the keys are ready, tap the button below to get the keys.",
         already: "This phone is already set up.",
-        notSynced: "This passkey won't be backed up, so a new phone couldn't open the box. Turn on iCloud Keychain (Passwords) in Settings, then tap again.",
+        notSynced: "This passkey won't be backed up, so a new phone couldn't open the box.\nTurn on iCloud Keychain (Passwords) in Settings, then tap the button above again.",
         cutTitle: "Safe Box · Switch over", cutHint: "The household key will go to these people only after each one calls you, the codes match, and you've tapped every line:", cutSolo: "You're the only one in this household, so there are no codes to check.",
         row: (who, keys) => `${who} · gets: ${keys}`, keyName: { "证件": "IDs", "卡和私密": "cards & private" }, sep: ", ",
         matched: "Matches", btnCut: "🔓 Switch this household over with Face\u00a0ID",
         recovery: "This is the recovery code. Write it on paper and keep it safe (it's how you get back in if every phone is lost):",
-        copied: "I've written it down", doneCut: "Switched over. Go back to Telegram.", doneFail: "All tapped, but it didn't go through. Close this page, open the link again and tap them again.", notEnrolled: (w) => `Not set up yet: ${w}. Tap again once they have.`,
-        stampTitle: "Safe Box · Seal", stampWhat: "Sealing:", btnStamp: "🔓 Seal these with Face\u00a0ID", doneStamp: (n) => `✅ All done: ${n} sealed and saved. You can close this page.`,
-        stampPart: (k, m) => `Sealed ${k}, all saved; ${m} left. Go back to Telegram, tap the seal button again and use Face\u00a0ID once to finish (if Telegram already says it is all done, no need).`,
-        laterRefused: (word, n, why) => `${word}Sealing stopped at item ${n}: it ${why}; everything sealed before it is saved. Go back to Telegram and tell your assistant.`,
-        nothingToStamp: "Everything here is already sealed. You can close this page.", viewWhat: "Viewing:", btnView: "🔓 View with Face\u00a0ID", doneView: "Go back to Telegram when you're done.",
-        noPerm: "You don't have permission to see this one.", notStored: "This one isn't in the Safe Box yet.",
+        copied: "I've written it down", doneCut: "Switched over.\nYou can go back to Telegram.", doneFail: "All tapped, but it didn't go through.\nClose this page, go back to Telegram, open the link again and tap them again.", notEnrolled: (w) => `Not set up yet: ${w}.\nOnce they have, go back to Telegram and tap again.`,
+        stampTitle: "Safe Box · Seal", stampWhat: "Sealing:", btnStamp: "🔓 Seal these with Face\u00a0ID", doneStamp: (n) => `✅ All done: ${n} sealed and saved.\nYou can go back to Telegram.`,
+        stampPart: (k, m) => `Sealed ${k}, all saved; ${m} left.\nGo back to Telegram, tap the seal button again and use Face\u00a0ID once to finish (if Telegram already says it is all done, no need).`,
+        laterRefused: (word, n, why) => `${word}Sealing stopped at item ${n}: it ${why}; what was already sealed is saved.\nGo back to Telegram and tell your assistant.`,
+        nothingToStamp: "Everything here is already sealed.\nYou can go back to Telegram.", viewWhat: "Viewing:", btnView: "🔓 View with Face\u00a0ID", doneView: "Here it is, below.\nYou can go back to Telegram when you're done.", noneShown: "None of these came up; the reasons are below.\nYou can go back to Telegram.",
+        noPerm: "You don't have permission to see this one.\nYou can go back to Telegram.", notStored: "This one isn't in the Safe Box yet.\nYou can go back to Telegram.",
         stampAlso: "Also sealing these (check they're things your family saved):", stampLine: (when, what) => `${what}, saved ${when}`,
         when: (d, today) => (today ? "" : `${d.getDate()} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()]} `)
           + `${p2(d.getHours())}:${p2(d.getMinutes())}` },
@@ -150,7 +150,8 @@ async function api(path, body) {
     return await r.json();
   } catch (e) { return { ok: false, why: "vault_down" }; }
 }
-const said = (o) => (o.why === "vault_down" ? L.down : o.why === "no_such_request" || o.why === "no_such_link" ? L.gone : L.failed);
+const RETRY = new Set(["challenge_expired", "bad_signature", "error", "crypto_error"]);   // 再点一次会好的;别的(没时窗、没登记、办不了)再点结果一样(列全表第 27 行)
+const said = (o) => (o.why === "vault_down" ? L.down : o.why === "no_such_request" || o.why === "no_such_link" ? L.gone : o.why === "no_boxcut_window" ? L.windowClosed : !o.why || RETRY.has(o.why) ? L.failed : L.cantDo);
 
 // 这一行的人话:只照这一行四格拼(拼的就是要比的那几格,他看见的 = 页比的)
 function label(x) {
@@ -240,8 +241,8 @@ function matchRows(rows, tail = "", onAll = null) {
     if (!all) { put($("back"), ""); put($("note"), [L.left(total - done.size), tail].filter(Boolean).join("\n\n")); document.title = "DONE-WAIT"; return; }
     if (onAll && sent !== true) sent = await onAll();
     const ok = !onAll || sent === true;
-    if (ok) { $("go2").hidden = true; put($("what"), ""); showBack(); }   // 都包好了:「作废重来」和叫他点它的那句一起收起,换回 Telegram 键(整包审 B1、复核 I3)
-    put($("note"), ok ? L.doneCut : [L[sent] || L.doneFail, tail].filter(Boolean).join("\n\n")); document.title = ok ? "DONE-OK" : "DONE-ERROR";
+    if (ok) { $("go2").hidden = true; put($("what"), ""); }   // 都包好了:「作废重来」和叫他点它的那句一起收起(整包审 B1、复核 I3)
+    end(ok ? L.doneCut : [L[sent] || L.doneFail, tail].filter(Boolean).join("\n\n"), ok ? "DONE-OK" : "DONE-ERROR");   // 没包上也给回键(badHouseKey 叫他回 Telegram);作废键还在、排在回键下面
   };
   $("list").replaceChildren(...rows.map((r, i) => {
     const li = document.createElement("li"), sp = document.createElement("span");
@@ -411,9 +412,17 @@ function clickThen(btn = $("go")) {
   btn.hidden = false; put($("back"), "");          // 页上又有键要点:回 Telegram 键先收起(到头了下面那段再亮)
   return new Promise((res) => { btn.onclick = res; if (!on("L4") && btn === $("go")) res(); }).then(() => { btn.hidden = true; });
 }
-// 到头了的那一屏写上回 Telegram 键的字(他 12-14 11:26「没有这个按钮…要搞得非常明确」);亮不亮只在 page.css「#back 有字就亮」一处。
-// 每个结局出口显式调一下(不从标题猜);页上还有键要点的屏(登记完接着收钥匙、他那屏没点完、作废键还在)不调。
-const showBack = () => put($("back"), L.back);
+// 每个到头了的结局屏只走这一处(他 12-14 18:29「上面要写清楚已经怎么样怎么样了…下面是回到telegram…按钮要往上面一点」):
+// 结论句(第一行办成了什么、第二行下一步)、回 Telegram 键、标题一起写;键紧跟结论句的排法只在 page.css 一处。
+// 页上还有键要点的屏(登记完接着收钥匙、他那屏没点完、收钥匙还没生成好)不走这里。回顶:划到底再按完的长清单屏也从结论句看起(设计审 I2)。
+// 刷完那屏只说一句(他 12-14 21:06「刷一下 其实不用告诉我什么情况 只要刷好让我回去就行」「我刷脸就是允许你干一件事情」):
+// 「没成也不是这个页面上显示啊」(21:07)、「成和不成…都是助手跟我说」(21:09):办成只写「刷好了」(✓ 大字);
+// 别的(刷脸取消、没补完、没这一样、过期)页上不写字,只留回 Telegram 键,聊天里那颗键没变就再点一次;清单、说明都不留,看证件的图照留(那是他要看的)。原句 text 留在 __box.said 给测试读。
+const end = (text, title = "DONE-OK") => {
+  const ok = title === "DONE-OK" && !(MODE === "v" && !window.__box.shown);   // 看证件没出图不算刷好
+  const say = ok ? L.ok : "";
+  window.__box.said = text; $("note").classList.toggle("head", ok);
+  put($("note"), say); put($("back"), L.back); document.title = title; scrollTo(0, 0); };
 function lines(texts) {
   $("list").replaceChildren(...texts.map((k) => { const li = document.createElement("li"); put(li, k); return li; }));
 }
@@ -429,14 +438,14 @@ function stampList(rows) {
     return li;
   }));
 }
-function refusedSay(e) { if (e.after) return L.laterRefused(e.word, e.n, L.why[e.lock] || L.why[0]); return e.lock === 4 ? L.changed(e.n, e.what || "") : e.lock === 3 ? L.badHouseKey : L.refused(e.n, L.why[e.lock] || L.why[0]); }
+function refusedSay(e) { if (!e.n && e.lock === 0) return L.noKey; if (e.after) return L.laterRefused(e.word, e.n, L.why[e.lock] || L.why[0]); return e.lock === 4 ? L.changed(e.n, e.what || "") : e.lock === 3 ? L.badHouseKey : L.refused(e.n, L.why[e.lock] || L.why[0]); }
 async function run(fn, onRefuse) {
   try { await fn(); } catch (e) {
     $("bar").hidden = true;                       // 出错就收条:不能一边写没成、一边条还在动(自查 12-13 15:0x)
     if (e instanceof Refuse) {                    // 设计审 v8 M3:回一行拒了第几样、哪条锁,不带值
       if (onRefuse && !e.after) await onRefuse(e);   // 号交出以后才拒的(积压那几样):请求已办完,不再报到请求上
-      put($("note"), refusedSay(e)); window.__box.refused = { n: e.n, lock: e.lock }; showBack(); document.title = "DONE-REFUSED";
-    } else { put($("note"), L[e.why] || L.failed); window.__box.error = String(e.message || e); showBack(); document.title = "DONE-ERROR"; }
+      window.__box.refused = { n: e.n, lock: e.lock }; end(refusedSay(e), "DONE-REFUSED");
+    } else { window.__box.error = String(e.message || e); end(L[e.why] || L.failed, "DONE-ERROR"); }
   }
 }
 
@@ -444,7 +453,7 @@ async function run(fn, onRefuse) {
 async function openMode() {
   mark("start");
   const o = await api("order", {}); mark("order");
-  if (!o.ok) { put($("note"), said(o)); showBack(); document.title = "DONE-ERROR"; return; }
+  if (!o.ok) { end(said(o), "DONE-ERROR"); return; }
   const confirm = o.confirm === "store" || o.confirm === "delete";
   if (o.pay) {                                       // 整包审 I4:付安全盒里那张卡,整页照线上 k.js 只说付款(他 11-05 07:27)
     L = { ...L, down: L.payDown };                   // 付款页没接上照 k.js 那句,不提安全盒(修后复核 I4 残)
@@ -457,8 +466,8 @@ async function openMode() {
     cb.onclick = async () => {
       cb.disabled = true;
       const r = await api("cancel", {});
-      if (!r || !r.ok) { cb.disabled = false; put($("note"), L.payDown); return; }
-      cancelled = true; cb.hidden = true; $("go").hidden = true; put($("note"), L.payCancelled); showBack(); document.title = "DONE-CANCELLED";
+      if (!r || !r.ok) { cb.disabled = false; put($("note"), L.cancelDown); return; }
+      cancelled = true; cb.hidden = true; $("go").hidden = true; end(L.payCancelled, "DONE-CANCELLED");
     };
     await clickThen();
     cb.hidden = true;
@@ -467,7 +476,7 @@ async function openMode() {
     await run(async () => {
       const r = await hand(o, { me: (a, credId) => o.persons.find((p) => p.cred_ids.includes(credId)),
                                 finish: (assertion) => api("deliver", { assertion }) });
-      put($("note"), L.paid); window.__box.delivered = r.n; showBack(); document.title = "DONE-OK";
+      window.__box.delivered = r.n; end(L.paid, "DONE-OK");
     }, (e) => api("deliver", { refused: { n: e.n, lock: e.lock } }));
     return;
   }
@@ -489,8 +498,8 @@ async function openMode() {
   await run(async () => {
     const r = await hand(o, { me: (a, credId) => o.persons.find((p) => p.cred_ids.includes(credId)),
                               finish: (assertion) => api("deliver", { assertion }) });
-    put($("note"), confirm ? L.doneConfirm : L.done); if (!confirm) $("note").classList.add("head"); showBack();   // 交好那屏的记号:这一句第一行当大标题「交好了」、屏底回 Telegram 键(只管长相;page.css 只认这一个记号)
-    window.__box.delivered = r.n; document.title = "DONE-OK";
+    if (!confirm) $("note").classList.add("head"); end(!confirm ? L.done : !(o.rows || []).length ? L.doneConfirm : o.confirm === "delete" ? L.doneDelete : L.doneStore, "DONE-OK");   // 交好那屏的记号:这一句第一行当大标题「交好了」、屏底回 Telegram 键(只管长相;page.css 只认这一个记号)
+    window.__box.delivered = r.n;
   }, (e) => api("deliver", { refused: { n: e.n, lock: e.lock } }));
 }
 
@@ -499,7 +508,7 @@ async function stampMode() {
   const o = await api("stamp_order", {});
   if (o.lang === "en" && !h.get("l")) L = T.en;
   document.title = L.stampTitle; subTitle(L.stampTitle);
-  if (!o.ok) { put($("note"), o.why === "nothing_to_stamp" ? L.nothingToStamp : said(o)); showBack(); document.title = o.why === "nothing_to_stamp" ? "DONE-OK" : "DONE-ERROR"; return; }
+  if (!o.ok) { end(o.why === "nothing_to_stamp" ? L.nothingToStamp : said(o), o.why === "nothing_to_stamp" ? "DONE-NOTHING" : "DONE-ERROR"); return; }   // 没东西可补:没刷脸,不写「刷好了」,只留回键(整包审 M1)
   rid = o.order_id;
   put($("what"), L.stampWhat);
   const now = new Date();
@@ -511,8 +520,8 @@ async function stampMode() {
   await run(async () => {
     const r = await hand(o, { me: (a, credId) => o.persons.find((p) => p.cred_ids.includes(credId)),
                               resume: true, finish: (assertion) => api("stamp_finish", { assertion }), progress: (k, n, big) => { put($("note"), L.stampGo(k, n, big)); bar(k, n, big); } });
-    if (r.part) { $("bar").hidden = true; put($("note"), L.stampPart(r.stamped, r.part.left)); window.__box.result = r.out; showBack(); document.title = "DONE-PART"; return; }
-    put($("note"), L.doneStamp(r.stamped)); bar(1, 1); window.__box.result = r.out; showBack(); document.title = "DONE-OK";
+    if (r.part) { $("bar").hidden = true; window.__box.result = r.out; end(L.stampPart(r.stamped, r.part.left), "DONE-PART"); return; }
+    bar(1, 1); window.__box.result = r.out; end(L.doneStamp(r.stamped), "DONE-OK");
   });
 }
 function bar(k, n, big) { const b = $("bar"); b.max = n; if (big) b.removeAttribute("value"); else b.value = k; b.hidden = false; }   // 大件传着时条回到来回跑,不停在 k/n 不动(整包审 I2)
@@ -520,7 +529,7 @@ function bar(k, n, big) { const b = $("bar"); b.max = n; if (big) b.removeAttrib
 // ── #v= 看证件 ──
 async function viewMode() {
   const o = await api("view_order", { items: h.get("v") || "" });
-  if (!o.ok) { put($("note"), said(o)); showBack(); document.title = "DONE-ERROR"; return; }
+  if (!o.ok) { end(said(o), "DONE-ERROR"); return; }
   rid = o.order_id; if (o.lang === "en" && !h.get("l")) L = T.en;
   document.title = L.title; put($("title"), L.title);
   put($("what"), L.viewWhat);
@@ -542,11 +551,13 @@ async function viewMode() {
         const img = document.createElement("img");
         img.src = URL.createObjectURL(new Blob([unb64(pg.b64)], { type: pg.mime === "image/png" ? "image/png" : "image/jpeg" }));
         img.style.maxWidth = "100%"; nodes.push(img);
-      } else { const p = document.createElement("p"); put(p, d.why === "no_permission" ? L.noPerm : L.notStored); nodes.push(p); }
+      } else { const p = document.createElement("p"); const why = d.why === "no_permission" ? L.noPerm : d.why === "too_big" ? L.tooBig : L.notStored; put(p, why.split("\n")[0]); p.dataset.full = why; nodes.push(p); }
     }
-    $("view").replaceChildren(...nodes);
     window.__box.shown = docs.reduce((a, d) => a + (d.pages ? d.pages.length : 0), 0);
-    put($("note"), L.doneView); showBack(); document.title = "DONE-OK";
+    const none = !window.__box.shown && docs.length === 1;   // 只看一样、又没出图:那句原因就是结论,写在键上面,图位不再重复(他 12-14 18:29「上面要写清楚已经怎么样了」)
+    $("view").replaceChildren(...nodes.filter((n) => n.tagName === "IMG"));   // 图位只放图;没出图那几样的原因不上页,留在 __box.said(整包审 I2)
+    const whys = nodes.filter((n) => n.tagName !== "IMG").map((n) => n.dataset.full);
+    end(none ? whys[0] : [window.__box.shown ? L.doneView : L.noneShown, ...whys].join("\n\n"), "DONE-OK");
   });
 }
 
@@ -555,7 +566,7 @@ async function enrollMode() {
   const b = await api("enroll_begin", {});
   if (b.lang === "en" && !h.get("l")) L = T.en;
   document.title = L.enrollTitle; subTitle(L.enrollTitle);
-  if (!b.ok) { put($("note"), said(b)); showBack(); document.title = "DONE-ERROR"; return; }
+  if (!b.ok) { end(said(b), "DONE-ERROR"); return; }
   if (b.already) { put($("note"), L.already); document.title = "DONE-OK"; return toPin(); }
   put($("go"), L.btnEnroll);
   for (;;) {
@@ -583,7 +594,7 @@ async function enrollMode() {
       if (!out.ok) throw fail(out.why === "vault_down" ? "down" : "failed");
       put($("note"), L.enrolled); document.title = "DONE-OK";
       return toPin();
-    } catch (e) { put($("note"), L[e.why] || L.failed); window.__box.error = String(e.message || e); showBack(); document.title = "DONE-ERROR"; return; }
+    } catch (e) { window.__box.error = String(e.message || e); end(L[e.why] || L.failed, "DONE-ERROR"); return; }
   }
 }
 
@@ -595,8 +606,8 @@ async function toPin() {
     await clickThen(b2);
     const o = await api("pin_order", {});
     if (o.ok) return pinMode(o);
-    put($("note"), o.why === "nothing_to_pin" ? L.pinNotYet : said(o));
-    if (o.why !== "nothing_to_pin") { showBack(); document.title = "DONE-ERROR"; return; }
+    if (o.why !== "nothing_to_pin") { end(said(o), "DONE-ERROR"); return; }
+    put($("note"), L.pinNotYet);
   }
 }
 async function pinMode(o) {
@@ -615,7 +626,7 @@ async function pinMode(o) {
     const old = kf.pins || {};
     const differs = (t) => old[t] && Object.keys(got[t]).some((k) => old[t][k] && old[t][k] !== got[t][k]);
     const ts = Object.keys(got).filter((t) => !old[t] || Object.keys(got[t]).some((k) => old[t][k] !== got[t][k])).sort();
-    if (!ts.length) { put($("note"), L.pinAlready); showBack(); document.title = "DONE-OK"; return; }
+    if (!ts.length) { end(L.pinAlready, "DONE-OK"); return; }
     // 钉过、这回递来的不一样:只可能是他作废重来了,或有人在动手脚 —— 不自己判,先写明,再照样对一串(他那屏只用他口令文件里的户公钥算)
     const again = ts.some(differs);
     const code = await personCode(me, got), go = $("go");      // 一人一串:她收的全部户(连已钉的),跟他屏上她那一行比
@@ -634,7 +645,7 @@ async function pinMode(o) {
     for (const t of ts) pins[t] = { ...got[t] };
     const out = await api("pin_finish", { assertion, tenants: ts, keyfile_b64: await sealKeyfile(b64(prf), { ...kf, pins }) });
     if (!out.ok) throw fail(out.why === "vault_down" ? "down" : "failed");
-    put($("note"), L.pinDone); showBack(); document.title = "DONE-OK";
+    put($("what"), ""); end(L.pinDone, "DONE-OK");
   });
 }
 
@@ -643,7 +654,7 @@ async function cutMode() {
   const o = await api("cut_order", {});
   if (o.lang === "en" && !h.get("l")) L = T.en;
   document.title = L.cutTitle; subTitle(L.cutTitle);
-  if (!o.ok) { put($("note"), o.why === "not_enrolled" ? L.notEnrolled((o.who || []).join(L.sep)) : said(o)); showBack(); document.title = "DONE-ERROR"; return; }
+  if (!o.ok) { end(o.why === "not_enrolled" ? L.notEnrolled((o.who || []).join(L.sep)) : said(o), "DONE-ERROR"); return; }
   if (o.codes_only) {                                // 交过了、重开这张:刷一下,用他口令文件里钉的户公钥给每人算那行码(I2),不再生成
     put($("go"), L.btnCodes); await clickThen();
     await run(async () => {
@@ -718,13 +729,13 @@ async function voidFlow(getCtx) {
   await clickThen(b2);
   const { o, kf, assertion, prf } = await getCtx();
   const vt = (o.void_tenants || []).filter((t) => (kf.pins || {})[t]);
-  if (!vt.length) { put($("note"), L.voidNone); showBack(); document.title = "DONE-ERROR"; return; }
+  if (!vt.length) { put($("what"), ""); end(L.voidNone, "DONE-ERROR"); return; }
   const pins = { ...(kf.pins || {}) }, seen = { ...(kf.seen || {}) };
   for (const t of vt) { delete pins[t]; delete seen[t]; }
   const out = await api("cut_void", { assertion, tenants: vt, kf_fp: o.kf_fp,
     owner_keyfile_b64: await sealKeyfile(b64(prf), { ...kf, pins, seen }) });
   if (!out.ok) throw fail(out.why === "vault_down" ? "down" : "failed");
-  lines([]); put($("what"), ""); put($("note"), L.voided(vt.length)); window.__box.voided = vt; showBack(); document.title = "DONE-OK";
+  lines([]); put($("what"), ""); window.__box.voided = vt; end(L.voided(vt.length), "DONE-OK");
 }
 
 async function main() {
@@ -746,7 +757,7 @@ async function main() {
     return;
   }
   const modes = { u: openMode, e: enrollMode, c: cutMode, s: stampMode, v: viewMode };
-  if (!modes[MODE]) { put($("note"), L.failed); showBack(); document.title = "DONE-ERROR"; return; }
+  if (!modes[MODE]) { end(L.failed, "DONE-ERROR"); return; }
   await modes[MODE]();
 }
 
