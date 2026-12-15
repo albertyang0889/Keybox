@@ -33,7 +33,7 @@
   var WHY = {
     vault_down: ["down", 1], vault_backend_down: ["down", 1], vault_backend_error: ["down", 1], box_off: ["down", 1],
     rate_limited: ["busy", 1], challenge_expired: ["half", 1], bad_signature: ["badSig", 1], no_such_order: ["half", 1],
-    box_binding: ["half", 1], box_missing: ["half", 1],       // 同一张开了两个页、刷的是先开的那个:这一单的料换过了,重来就拿新的一份
+    box_binding: ["half", 1], box_missing: ["half", 1], need_key: ["half", 1],       // 同一张开了两个页、刷的是先开的那个:这一单的料换过了,重来就拿新的一份
     no_such_request: ["gone"], no_such_link: ["gone"], no_such_ticket: ["expired"],
     no_live_key: ["noKey"], no_box_person: ["noKey"],
     no_common_key: ["told"], box_refused: ["told"], cancelled: ["cancelled"]   // 前两样助手那头当场收到信,原因由它说

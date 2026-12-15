@@ -60,6 +60,7 @@ const T = {
         scan: (n) => `文件 ${n}`, site: (d) => `${d} 的系统密码`,
         cls: { "证件": "证件", "私密格": "私密格", "私密文件": "私密文件" },
         win: (who, cls, n) => `另外 ${up(who)} 的${cls} ${n} 样，15 分钟内助手不用再叫你刷`,
+        hold: (m) => `⏱️ 刷这一次，管 ${m % 60 ? `${m} 分钟` : `${m / 60} 小时`}，这段时间助手用它不用再叫你刷`,
         store: "这次存：", del: "这次删：", btnConfirm: "🔓 刷脸确认", doneConfirm: "确认好了\n可以回 Telegram 了", doneStore: "存好了\n可以回 Telegram 了", doneDelete: "删好了\n可以回 Telegram 了",
         enrollTitle: "安全盒 · 登记这台手机", btnEnroll: "🔐 刷脸建这台手机的钥\u2060匙", enrolled: "建好了。等他说钥匙生成好了，再点下面那颗键收钥匙。",
         already: "这台手机已经登记过了。", notSynced: "这把通行密钥不会同步备份，换手机就开不了\n在设置里打开 iCloud 钥匙串（密码），再点一次上面那颗键",
@@ -103,6 +104,7 @@ const T = {
         scan: (n) => `saved file ${n}`, site: (d) => `system password for ${d}`,
         cls: { "证件": "IDs", "私密格": "saved private details", "私密文件": "saved files" },
         win: (who, cls, n) => `Also ${up(who)}'s other ${cls} (${n}), so your assistant won't ask you again for 15 minutes`,
+        hold: (m) => `⏱️ This Face\u00a0ID covers ${m % 60 ? `${m} minutes` : m === 60 ? "1 hour" : `${m / 60} hours`}; your assistant won't ask you again for it until then`,
         store: "Saving:", del: "Deleting:", btnConfirm: "🔓 Confirm with Face\u00a0ID", doneConfirm: "Confirmed.\nYou can go back to Telegram.", doneStore: "Saved.\nYou can go back to Telegram.", doneDelete: "Deleted.\nYou can go back to Telegram.",
         enrollTitle: "Safe Box · Set up this phone", btnEnroll: "🔐 Make this phone's key with Face\u00a0ID",
         enrolled: "Done. Once they say the keys are ready, tap the button below to get the keys.",
@@ -352,6 +354,25 @@ async function sealKeyfile(passphrase, k) {
   return b64(await e.encrypt(JSON.stringify(k)));
 }
 
+// 取第 i 样的密文(只有密文,开它要刷脸)
+async function fetchItem(i) {
+  let out = null;
+  try {
+    const r = await fetch(`${VAULT}/box/item?r=${encodeURIComponent(rid)}&n=${i}`);
+    if (r.ok) return new Uint8Array(await r.arrayBuffer());
+    out = await r.json();
+  } catch (e) { /* 断线、回的不是安全盒的话 */ }
+  throw notGot(out);
+}
+// ALB-5194 第 16 格(他 12-15 12:29「我这边应该让我一瞬间就做完了」):手机上每跑一趟约 0.4 秒,小件(号、密码)不一样样排队 ——
+// 清单一到就先取好(取不到不吭声,刷完再取、那时才报),刷完一起解、一起交。大件(照片、文件)照旧一样一样来,不一起占流量和内存。
+const small = (row) => (row.bytes || 0) <= 32768;
+const prefetch = (o) => { o.pre = o.list.map((row, i) => (small(row) ? fetchItem(i).catch(() => null) : null)); };
+async function each(list, f) {                    // list = [[i, row, …]]
+  await Promise.all(list.filter(([, row]) => small(row)).map((x) => f(...x)));
+  for (const x of list) if (!small(x[1])) await f(...x);
+}
+
 // 一刷:认人 → 解口令文件 → 解户钥匙包(L6)→ 该交的整份解、比(锁 1、2)、核章或盖章 → 封给一次性公钥 / 封回户公钥 → 交 → finish
 // how.me(assertion, credId) 认出是谁(开盒 / 补章从清单里找;看证件那一单签名交上去由安全盒认,认了才给料)
 async function hand(o, how) {
@@ -360,12 +381,12 @@ async function hand(o, how) {
   const me = await how.me(assertion, credId);
   if (!me) throw new Refuse(0, 0);
   const give = (row) => !row.stamp_only && (!row.win || ((row.for == null || row.for.includes(me.id)) && !!me.packages[slotOf(row)]));
-  // ALB-5194 12-13:只补章那一屏(how.resume)先 finish 认人、领这一单口令,再把要补的一样一样盖、带口令当场交、服务器当场落;
-  // 小的先、大的最后;页被挂起只是暂停,被关掉已落的不丢(重开只列剩下的)。要号、付款、存删确认、看证件照旧:盖好的章跟号一起交。
-  const mine = (row) => !!me.packages[slotOf(row)], resume = !!how.resume;
-  const rows = o.list.map((row, i) => [i, row]).filter(([, row]) => give(row) || (!resume && row.unstamped && mine(row)));
-  const later = !resume ? [] : o.list.map((row, i) => [i, row]).filter(([, row]) => !give(row) && row.unstamped && mine(row))
-    .sort((a, b) => (a[1].bytes || 0) - (b[1].bytes || 0));
+  // ALB-5194 12-13、12-15:先只办这一单要交的(how.done 当场写「刷好了」),别的挂着待盖章的留到交完以后 ——
+  // 拿这一单口令一样一样盖、当场交、服务器当场落,不让他等(他 12-15 12:29「我这边应该让我一瞬间就做完了」)。
+  // 小的先、大的最后;页被挂起只是暂停,被关掉已落的不丢(下一刷只列剩下的)。补章那一屏(how.resume)没有要交的,全在后面这一段。
+  const mine = (row) => !!me.packages[slotOf(row)], resume = !!how.resume, all = o.list.map((row, i) => [i, row]);
+  const rows = all.filter(([, row]) => give(row));   // 「刷一次 15 分钟」的同类那几样照旧一起交:刷完他马上点回,这页就关了,挪到后面会交不到
+  const later = all.filter(([, row]) => !give(row) && row.unstamped && mine(row)).sort((a, b) => (a[1].bytes || 0) - (b[1].bytes || 0));
   const sealed = [], stamps = [];
   const houseKey = {};
   if (rows.length || later.length) {
@@ -381,19 +402,10 @@ async function hand(o, how) {
     }
     mark("unwrap");
   }
-  const getItem = async (i) => {
-    let out = null;
-    try {
-      const r = await fetch(`${VAULT}/box/item?r=${encodeURIComponent(rid)}&n=${i}`);
-      if (r.ok) return new Uint8Array(await r.arrayBuffer());
-      out = await r.json();
-    } catch (e) { /* 断线、回的不是安全盒的话 */ }
-    throw notGot(out);
-  };
   async function one(i, row) {                     // 取第 i 样、解、比(锁 1、2)、核章或盖章 → [盖好封回户公钥那份 | null, 交给一次性公钥那份 | null]
     const n = i + 1, sk = houseKey[slotOf(row)];
     if (!sk) throw new Refuse(n, 0);
-    const ct = await getItem(i), d = new Decrypter(); d.addIdentity(sk);
+    const ct = (o.pre && await o.pre[i]) || await fetchItem(i), d = new Decrypter(); d.addIdentity(sk);
     const plain = await d.decrypt(ct).catch(() => { throw new Refuse(n, 0); });
     const inner = innerOf(plain);
     if (on("L1") && (!inner || FIELDS.some((f) => inner[f] !== row[f]))) { plain.fill(0); throw new Refuse(n, 1); }   // 锁 1
@@ -418,30 +430,35 @@ async function hand(o, how) {
     if (!j || !j.ok) throw notGot(j);
     return j;
   };
-  for (const [i, row] of rows) {
+  await each(rows, async (i, row) => {
     const [st, g] = await one(i, row);
-    if (st) stamps.push([i, st]);
-    if (g) sealed.push([i, g]);
-  }
+    if (st) stamps.push([i, row, st]);
+    if (g) sealed.push([i, row, g]);
+  });
   mark("sealed");
-  for (const [path, list] of [["put", sealed], ["stamp", stamps]]) for (const [i, ct] of list) await post(path, i, ct);
+  await each([...sealed.map((x) => [...x, "put"]), ...stamps.map((x) => [...x, "stamp"])], (i, row, ct, path) => post(path, i, ct));
   mark("put");
   const out = await how.finish(assertion);
   mark("delivered");
   if (!out.ok) throw notGot(out);
   window.__box.sent = sealed.map(([i]) => i); window.__box.stamped = stamps.map(([i]) => i);
   window.__box.later = later.length; window.__box.laterDone = 0;
+  if (how.done) how.done(out);                     // 这一单办完了:先写「刷好了」,下面那段在这屏后面做,成不成都不动这一屏
   let k = 0, part = null;
   try {
     if (later.length && !out.later_key) throw fail("failed");   // 服务器没给这一单口令(旧服务器 / 单已没了):剩下的下次补
-    for (const [i, row] of later) {                // 认过人了;逐样盖、带这一单口令当场交,服务器收到就落
+    const stamp = async (i, row) => {              // 认过人了;逐样盖、带这一单口令当场交,服务器收到就落
       if (how.progress) how.progress(k, later.length);
       const slow = how.progress ? setTimeout(() => how.progress(k, later.length, true), 6000) : 0;   // 一样过了 6 秒还没落(真手机上 260KB 那几样约 4 秒)(大照片在手机网速下要近一分钟):页上说一声在传,不像卡死(他 12-13 12:59)
       let j;
-      try { const [st] = await one(i, row); j = await post("stamp", i, st, out.later_key); } finally { clearTimeout(slow); }
-      if (j.landed !== 1) throw fail("failed");    // 只数服务器真落了的(设计审 M5、I1)
+      try { const [st] = await one(i, row); j = await post("stamp", i, st, out.later_key); }
+      catch (e) { if (e instanceof Refuse && !resume) return; throw e; }   // 开盒 / 付款那一刷:这一样对不上就不盖、留着待盖章,真要用它那一刷才拒、才报;不挡排在后面的
+      finally { clearTimeout(slow); }
+      if (j.landed !== 1) { if (resume) throw fail("failed"); return; }    // 只数服务器真落了的(设计审 M5、I1)
       window.__box.stamped.push(i); window.__box.laterDone = ++k;
-    }
+    };
+    if (resume) for (const x of later) await stamp(...x);   // 补章那一屏:一样一样来,页上数着
+    else await each(later, stamp);                 // 他刷完就点回、页就关了:小件一起盖一起交,趁那一两秒落完;大件排在后面
   } catch (e) {                                    // 盖好的已落:停在这里不算「一样都没交」
     if (e instanceof Refuse) throw Object.assign(e, { after: true, word: "" });
     part = { done: k, left: later.length - k }; window.__box.part = part;
@@ -495,6 +512,7 @@ async function openMode() {
   mark("start");
   const o = await api("order", {}); mark("order");
   if (!o.ok) { lost(o); return; }
+  prefetch(o);
   const confirm = o.confirm === "store" || o.confirm === "delete";
   if (o.pay) {                                       // 整包审 I4:付安全盒里那张卡,整页照线上 k.js 只说付款(他 11-05 07:27)
     Face.use(undefined, true);   // 付款页没接上照 k.js 那句,不提安全盒(修后复核 I4 残)
@@ -517,8 +535,8 @@ async function openMode() {
     put($("note"), L.working);
     await run(async () => {
       const r = await hand(o, { me: (a, credId) => o.persons.find((p) => p.cred_ids.includes(credId)),
-                                finish: (assertion) => api("deliver", { assertion }) });
-      window.__box.delivered = r.n; end(L.paid, "DONE-OK", r.out.note);
+                                finish: (assertion) => api("deliver", { assertion }), done: (out) => end(L.paid, "DONE-OK", out.note) });
+      window.__box.delivered = r.n;
     }, (e) => api("deliver", { refused: { n: e.n, lock: e.lock } }));
     return;
   }
@@ -531,7 +549,7 @@ async function openMode() {
     if (x.win) { const g = `${x.户}|${x.类}`; groups.set(g, (groups.get(g) || new Set()).add(label(x))); }
     else if (!confirm) seen.set(label(x), 1);
   }
-  lines([...seen.keys(), ...[...groups.entries()].map(([g, set]) => { const [who, cls] = g.split("|"); return L.win(who, L.cls[cls] || cls, set.size); })]);
+  lines([...seen.keys(), ...(o.hold_min ? [L.hold(o.hold_min)] : []), ...[...groups.entries()].map(([g, set]) => { const [who, cls] = g.split("|"); return L.win(who, L.cls[cls] || cls, set.size); })]);
   put($("count"), L.count(seen.size + [...groups.values()].reduce((a, v) => a + v.size, 0)));
   stampList(o.list);
   put($("go"), confirm ? L.btnConfirm : L.btn); $("go").classList.toggle("face", !confirm);   // 开盒这颗配刷脸图标(只管长相)
@@ -539,8 +557,8 @@ async function openMode() {
   put($("note"), L.working);
   await run(async () => {
     const r = await hand(o, { me: (a, credId) => o.persons.find((p) => p.cred_ids.includes(credId)),
-                              finish: (assertion) => api("deliver", { assertion }) });
-    end(!confirm ? L.done : !(o.rows || []).length ? L.doneConfirm : o.confirm === "delete" ? L.doneDelete : L.doneStore, "DONE-OK", r.out.note);   // 交好那屏的记号:这一句第一行当大标题「交好了」、屏底回 Telegram 键(只管长相;page.css 只认这一个记号)
+                              finish: (assertion) => api("deliver", { assertion }),
+                              done: (out) => end(!confirm ? L.done : !(o.rows || []).length ? L.doneConfirm : o.confirm === "delete" ? L.doneDelete : L.doneStore, "DONE-OK", out.note) });   // 交好那屏的记号:这一句第一行当大标题「交好了」、屏底回 Telegram 键(只管长相;page.css 只认这一个记号)
     window.__box.delivered = r.n;
   }, (e) => api("deliver", { refused: { n: e.n, lock: e.lock } }));
 }
