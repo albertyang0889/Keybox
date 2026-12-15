@@ -17,9 +17,10 @@
 //   #v=<一串>    看证件(网页证件块那条路):刷脸后安全盒认出是谁才给料,页解开、比、核章,图只回给这个浏览器。
 // 加解密只用 typage(age 官方 TS 库,钉 0.3.1)的公开接口 + 浏览器自带 WebAuthn / WebCrypto(HKDF、HMAC);不手拼 age 头和 STREAM。
 // 安全盒递来的字一律 textContent(锁 3,另有 _headers 里的 CSP / Trusted Types 兜着)。
+import "./face.js";   // 刷完怎么办(刷成、没成、取消、回哪台):三张刷脸页同一份,挂 globalThis.Face
 import { Decrypter, Encrypter, generateX25519Identity, identityToRecipient } from "age-encryption";
 
-/* global __VAULT__, __ABL__ */
+/* global __VAULT__, __ABL__, Face */
 const VAULT = __VAULT__;                         // 安全盒那几个口的来源(跟 _headers 的 connect-src 是同一个)
 const ABL = __ABL__.split(",").filter(Boolean);  // 只给判据消融用;正式打包是空串
 const on = (lock) => !ABL.includes(lock);
@@ -42,17 +43,18 @@ const T = {
         why: { 0: "解不开", 1: "里面装的跟列给你看的不是同一样", 2: "封它的那把钥匙不对" },
         paySub: "刷脸就是确认付款，卡号不会被保存", payBtn: "💳 刷脸确认付款", cancelPay: "不付了，取消",
         payCancelled: "取消了，这笔不会付\n可以回 Telegram 了", paid: "确认好了，助手这就去付\n可以回 Telegram 了",
-        payDown: "这会儿没连上\n过一会儿回 Telegram 再点一次那颗键", cancelDown: "这会儿没连上，稍等一下再点一次。",
+        cancelDown: "这会儿没连上，稍等一下再点一次。",
         btnToPin: "🔑 他说钥匙生成好了，点这里收钥匙", pinAlready: "这几把钥匙你都收好了，不用再对\n可以回 Telegram 了", btnCodes: "🔓 刷脸再看一遍每人的\u2060码", btnPin: "🔐 刷脸收钥匙", pinSave: "🔒 都对上了，收下",
         pinNotYet: "他那边钥匙还没生成好。等他说好了，再点一次上面那颗键。",
         pinHint: "电话里把下面这串码念给他听，跟他屏上你那一行一样，就点「对上了」。等多久都行，这页开着就好。",
         pinRow: (c) => `你的码 · ${c}`, pinAgain: "你已经收过钥匙了。只有他刚跟你说了「作废重来」，才跟他对这串码；不然就是有人在动手脚，别点。", pinDone: "收好了，以后每次开，这台手机都会先核这把钥匙，被换过会直接拦下\n可以回 Telegram 了",
         houseCodes: "钥匙生成好了，每人跟你对上、你全点完才包给他们。等你要换的几户都生成好，再电话请每人点「收钥匙」，她念的码跟下面哪一行一样，就点那一行的「对上了」（点错了再点一下取消）；有一行一直没人打来，就点「作废重来」：", left: (n) => `还有 ${n} 行没点「对上了」，点完才算换好。`, btnVoid: "有人对不上，作废重来", voidHint: "作废还没封好的这几户，你再点各户链接重新换一次，家里人再收一次钥匙。", voided: (n) => `作废了 ${n} 户\n回 Telegram 重新点各户的链接再换一次`, voidNone: "这几户都已经封好了，不能作废\n回 Telegram 跟助理说一声", houseRow: (who, c) => `${who} · ${c}`, houseRowBad: (who) => `${who} · 这个人的钥匙前后不一样，点「作废重来」`,
+        cutDown: "这会儿没接上，稍等一下再点一次。\n等下页上要是又给一串恢复码，以新的那串为准。",
         stale: "没交：你在另一张屏上已经先做完了一户，这张是那之前打开的\n回 Telegram 重新点开这一户的链接再做一次（刚才这张显示的恢复码不用记）",
         badHouseKey: "没办成：安全盒递来的这一户的钥匙跟你手机上记的那把对不上，什么都没动\n回 Telegram 跟助理说一声",
         toSafari: "正在打开 Safari…", toSafariSlow: "没跳过去？点右上角 ⋯，选「在 Safari 中打开」。",
-        gone: "这件已经不在等了\n要的话回 Telegram 跟助理再说一声", noKey: "没成：这次刷脸没解开你的钥匙，什么都没动\n回 Telegram 跟助理说一声", cantDo: "没成：这一单安全盒办不了\n回 Telegram 跟助理说一声", windowClosed: "换上的时间已经过了\n回 Telegram 跟助理说一声", tooBig: "这一样跟别的一起太大，这次没给", down: "安全盒这会儿没接上\n过一会儿回 Telegram 再点一次那颗键",
-        failed: "没成\n回 Telegram 重新点一下那颗键", noPrf: "这把通行密钥给不出开盒子要的那一样\n回 Telegram 跟助理说一声",
+        noKey: "没成：这次刷脸没解开你的钥匙，什么都没动\n回 Telegram 跟助理说一声", cantDo: "没成：这一单安全盒办不了\n回 Telegram 跟助理说一声", windowClosed: "换上的时间已经过了\n回 Telegram 跟助理说一声", tooBig: "这一样跟别的一起太大，这次没给", openOne: "单独打开这一样（要再刷一次）",
+        noPrf: "这把通行密钥给不出开盒子要的那一样\n回 Telegram 跟助理说一声",
         doc: { passport: "护照", licence: "驾照", medicare: "Medicare 卡", concession: "优惠卡", visa: "签证", other: "证件" },
         of: (who, what) => (who ? `${up(who)} 的${/^[A-Za-z0-9]/.test(what) ? " " : ""}${what}` : what), card: (net, l4) => `${net} 尾号 ${l4} 那张卡`, form: (n) => `私密格 ${n}`,
         scan: (n) => `文件 ${n}`, site: (d) => `${d} 的系统密码`,
@@ -79,7 +81,7 @@ const T = {
         why: { 0: "couldn't be opened", 1: "isn't what was listed", 2: "was locked with the wrong key" },
         paySub: "Face\u00a0ID confirms the payment. Your card number won't be saved.", payBtn: "💳 Confirm payment with Face\u00a0ID",
         cancelPay: "Don't pay, cancel", payCancelled: "Cancelled. This won't be paid.\nYou can go back to Telegram.",
-        paid: "Confirmed. Your assistant will pay now.\nYou can go back to Telegram.", payDown: "Can't connect right now.\nGo back to Telegram in a moment and tap the button again.", cancelDown: "Can't connect right now. Wait a moment and tap again.",
+        paid: "Confirmed. Your assistant will pay now.\nYou can go back to Telegram.", cancelDown: "Can't connect right now. Wait a moment and tap again.",
         btnToPin: "🔑 Tap here once they say the keys are ready", pinAlready: "You already have all these keys. Nothing to check.\nYou can go back to Telegram.",
         btnCodes: "🔓 Show everyone's code again with Face\u00a0ID", btnPin: "🔐 Get the keys with Face\u00a0ID", pinSave: "🔒 All match, keep\u00a0them",
         pinNotYet: "The keys aren't ready yet. Tap the button above again once they say they are.",
@@ -90,12 +92,11 @@ const T = {
         btnVoid: "Someone's code doesn't match, start over", voidHint: "This cancels the households not sealed yet. Open each household's link again to redo it, and everyone gets the keys again.",
         voided: (n) => `Cancelled ${n} household${n === 1 ? "" : "s"}.\nGo back to Telegram and open each household's link again.`, voidNone: "These households are already sealed and can't be cancelled.\nGo back to Telegram and tell your assistant.",
         houseRow: (who, c) => `${who} · ${c}`, houseRowBad: (who) => `${who} · this person's key isn't the same everywhere, tap "start over"`,
+        cutDown: "Can't connect right now. Wait a moment and tap again.\nIf the page then shows another recovery code, keep the new one.",
         stale: "Not saved: you finished another household on a different screen after this one was opened.\nGo back to Telegram and open this household's link again (ignore the recovery code shown here).",
         badHouseKey: "Didn't go through: the household key Safe Box sent doesn't match the one your phone remembers. Nothing was changed.\nGo back to Telegram and tell your assistant.",
         toSafari: "Opening Safari…", toSafariSlow: "Didn't switch? Tap ⋯ at the top right and choose \"Open in Safari\".",
-        gone: "This isn't waiting any more.\nIf you still need it, go back to Telegram and tell your assistant.", noKey: "That didn't work: this Face\u00a0ID didn't unlock your key. Nothing was changed.\nGo back to Telegram and tell your assistant.", cantDo: "That didn't work: Safe Box can't do this one.\nGo back to Telegram and tell your assistant.", windowClosed: "The switch-over window has closed.\nGo back to Telegram and tell your assistant.", tooBig: "Too large to show with the others this time.",
-        down: "Safe Box isn't reachable right now.\nGo back to Telegram in a moment and tap the button again.",
-        failed: "That didn't work.\nGo back to Telegram and tap the button again.",
+        noKey: "That didn't work: this Face\u00a0ID didn't unlock your key. Nothing was changed.\nGo back to Telegram and tell your assistant.", cantDo: "That didn't work: Safe Box can't do this one.\nGo back to Telegram and tell your assistant.", windowClosed: "The switch-over window has closed.\nGo back to Telegram and tell your assistant.", tooBig: "Too large to show with the others this time.", openOne: "Open this one on its own (Face\u00a0ID again)",
         noPrf: "This passkey can't open the box.\nGo back to Telegram and tell your assistant.",
         doc: { passport: "passport", licence: "licence", medicare: "Medicare card", concession: "concession card", visa: "visa", other: "ID" },
         of: (who, what) => (who ? `${up(who)}'s ${what}` : what), card: (net, l4) => `${net} card ending ${l4}`, form: (n) => `saved ${n}`,
@@ -140,18 +141,36 @@ const h = new URLSearchParams(RAW);
 const MODE = ["u", "e", "c", "s", "v"].find((k) => h.has(k)) || "";
 const code = h.get("e") || h.get("c") || h.get("s") || "";
 let rid = h.get("u") || (MODE === "s" ? "s:" + code : "");
-let L = T[h.get("l") === "en" ? "en" : "zh"];
+let L = T[h.get("l") === "en" ? "en" : "zh"]; Face.use(h.get("l") || "", h.get("p") === "1");
+const useEn = () => { L = T.en; Face.use("en"); };
 try { history.replaceState(null, "", location.pathname); } catch (e) { /* 不留在历史里 */ }
 
+// 刷完「回到 Telegram」回哪台(ALB-5194 他 12-15 10:48「应该直接回来的吧，以前是」):链接上带的发键那台(b)交给安全盒,
+// 它只认自家名单里的、回 bot;开锁单它直接回单上那台。有就用 https://t.me/<台>(Safari 不弹「在 Telegram 中打开?」),没有照旧 tg://
+const BACK = /^[A-Za-z0-9_]{3,40}$/.test(h.get("b") || "") ? h.get("b") : "";
 async function api(path, body) {
   try {
     const r = await fetch(`${VAULT}/box/${path}?r=${encodeURIComponent(rid)}`, { method: "POST",
-      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ unlock_request_id: rid, ...(code ? { code } : {}), ...body }) });
-    return await r.json();
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ unlock_request_id: rid, ...(code ? { code } : {}), ...(BACK ? { back: BACK } : {}), ...body }) });
+    const j = await r.json();
+    Face.bot(j);
+    return j;
   } catch (e) { return { ok: false, why: "vault_down" }; }
 }
-const RETRY = new Set(["challenge_expired", "bad_signature", "error", "crypto_error"]);   // 再点一次会好的;别的(没时窗、没登记、办不了)再点结果一样(列全表第 27 行)
-const said = (o) => (o.why === "vault_down" ? L.down : o.why === "no_such_request" || o.why === "no_such_link" ? L.gone : o.why === "no_boxcut_window" ? L.windowClosed : !o.why || RETRY.has(o.why) ? L.failed : L.cantDo);
+// 没拿到 / 没交成(断线、安全盒重启那一下前门回网页、读到一半断、料放久了扔了)⇒ 走 lost():读得出安全盒的 why 照它,读不出当没接上。
+// 拿到了却解不开、对不上才是 Refuse(那一报助手会跟他说解不开、找开发;设计审 12-15 B1、I1)
+const notGot = (out) => Object.assign(fail("vault_down"), { out: out && out.why ? out : { ok: false, why: "vault_down" } });
+const RETRY = new Set(["error", "crypto_error"]);   // 再点一次会好的;别的(没登记、办不了)再点结果一样(列全表第 27 行)
+// 安全盒回「不行」统一走这里:那一句和留不留键由 face.js 照 why 定;这页自己才有的两句(时窗过了、办不了)带过去。
+// 再来一次 = 整页照原链接重来(单还在就续上,已经刷开的回「刷好了」)。
+const reload = () => { location.replace("#" + RAW); location.reload(); };   // replace:不多一格历史,点回 Telegram 时这页才关得掉
+function lost(o) {
+  if (o.why === "already_opened") return end("", "DONE-OK", o.override ? Face.w("adminOpened") : "");   // 刷开过又点、两人同开一条
+  document.title = "DONE-ERROR";
+  Face.fail(o, reload, o.say ? o.say : o.why === "no_boxcut_window" ? L.windowClosed : !o.why || RETRY.has(o.why) || Face.knows(o.why) ? "" : L.cantDo);
+  window.__box.said = $("note").textContent;
+}
 
 // 这一行的人话:只照这一行四格拼(拼的就是要比的那几格,他看见的 = 页比的)
 function label(x) {
@@ -289,7 +308,20 @@ function recoveryCode() {                        // 恢复码:160 位随机,32 �
   return s;
 }
 
-async function passkeyPrf(o) {
+// 取消、没弹出来、刷脸没过:键留着再点一下,不写字(同一张单、同一道挑战接着用);btn = 点的是哪颗(作废重来那一下是下面那颗)
+async function passkeyPrf(o, btn = $("go")) {
+  for (;;) {
+    try { return await passkeyOnce(o); } catch (e) {
+      if (!e || e.name !== "NotAllowedError") throw e;
+      const said = $("note").textContent, cb = $("cancel"), bar0 = $("bar").hidden;
+      window.__box.cancels = (window.__box.cancels || 0) + 1;
+      put($("note"), o.note || ""); $("bar").hidden = true; cb.hidden = !cb.onclick;   // note:刷别户的卡时这是谁的卡,再点之前还得看得到
+      await clickThen(btn);
+      cb.hidden = true; put($("note"), said); $("bar").hidden = bar0;
+    }
+  }
+}
+async function passkeyOnce(o) {
   const g = o.get;
   const allow = on("L4") ? (g.allowCredentials || []).map((c) => ({ type: "public-key", id: u2b(c.id) })) : [];
   window.__box.getCalls++; window.__box.getAllow = allow.length;
@@ -349,13 +381,20 @@ async function hand(o, how) {
     }
     mark("unwrap");
   }
-  async function one(i, row, late = false) {                     // 取第 i 样、解、比(锁 1、2)、核章或盖章 → [盖好封回户公钥那份 | null, 交给一次性公钥那份 | null]
+  const getItem = async (i) => {
+    let out = null;
+    try {
+      const r = await fetch(`${VAULT}/box/item?r=${encodeURIComponent(rid)}&n=${i}`);
+      if (r.ok) return new Uint8Array(await r.arrayBuffer());
+      out = await r.json();
+    } catch (e) { /* 断线、回的不是安全盒的话 */ }
+    throw notGot(out);
+  };
+  async function one(i, row) {                     // 取第 i 样、解、比(锁 1、2)、核章或盖章 → [盖好封回户公钥那份 | null, 交给一次性公钥那份 | null]
     const n = i + 1, sk = houseKey[slotOf(row)];
     if (!sk) throw new Refuse(n, 0);
-    const r = await fetch(`${VAULT}/box/item?r=${encodeURIComponent(rid)}&n=${i}`);
-    if (!r.ok) throw late ? fail("failed") : new Refuse(n, 0);   // 积压那段取不到 = 单子过期 / 断线,不是拒
-    const d = new Decrypter(); d.addIdentity(sk);
-    const plain = await d.decrypt(new Uint8Array(await r.arrayBuffer())).catch(() => { throw new Refuse(n, 0); });
+    const ct = await getItem(i), d = new Decrypter(); d.addIdentity(sk);
+    const plain = await d.decrypt(ct).catch(() => { throw new Refuse(n, 0); });
     const inner = innerOf(plain);
     if (on("L1") && (!inner || FIELDS.some((f) => inner[f] !== row[f]))) { plain.fill(0); throw new Refuse(n, 1); }   // 锁 1
     if (on("L2") && CLASS_KEY[inner?.类] !== row.把) { plain.fill(0); throw new Refuse(n, 2); }                       // 锁 2
@@ -370,10 +409,13 @@ async function hand(o, how) {
     return [st, give1];
   }
   const post = async (path, i, ct, key) => {
-    const r = await fetch(`${VAULT}/box/${path}?r=${encodeURIComponent(rid)}&n=${i}`, { method: "POST",
-      headers: { "Content-Type": "application/octet-stream", ...(key ? { Authorization: `Box ${key}` } : {}) }, body: ct });
-    const j = await r.json();
-    if (!j.ok) throw fail("failed");
+    let j = null;
+    try {
+      const r = await fetch(`${VAULT}/box/${path}?r=${encodeURIComponent(rid)}&n=${i}`, { method: "POST",
+        headers: { "Content-Type": "application/octet-stream", ...(key ? { Authorization: `Box ${key}` } : {}) }, body: ct });
+      j = await r.json();
+    } catch (e) { /* 断线、回的不是安全盒的话 */ }
+    if (!j || !j.ok) throw notGot(j);
     return j;
   };
   for (const [i, row] of rows) {
@@ -386,7 +428,7 @@ async function hand(o, how) {
   mark("put");
   const out = await how.finish(assertion);
   mark("delivered");
-  if (!out.ok) throw Object.assign(fail(out.why === "vault_down" ? "down" : "failed"), { out });
+  if (!out.ok) throw notGot(out);
   window.__box.sent = sealed.map(([i]) => i); window.__box.stamped = stamps.map(([i]) => i);
   window.__box.later = later.length; window.__box.laterDone = 0;
   let k = 0, part = null;
@@ -396,7 +438,7 @@ async function hand(o, how) {
       if (how.progress) how.progress(k, later.length);
       const slow = how.progress ? setTimeout(() => how.progress(k, later.length, true), 6000) : 0;   // 一样过了 6 秒还没落(真手机上 260KB 那几样约 4 秒)(大照片在手机网速下要近一分钟):页上说一声在传,不像卡死(他 12-13 12:59)
       let j;
-      try { const [st] = await one(i, row, true); j = await post("stamp", i, st, out.later_key); } finally { clearTimeout(slow); }
+      try { const [st] = await one(i, row); j = await post("stamp", i, st, out.later_key); } finally { clearTimeout(slow); }
       if (j.landed !== 1) throw fail("failed");    // 只数服务器真落了的(设计审 M5、I1)
       window.__box.stamped.push(i); window.__box.laterDone = ++k;
     }
@@ -415,14 +457,11 @@ function clickThen(btn = $("go")) {
 // 每个到头了的结局屏只走这一处(他 12-14 18:29「上面要写清楚已经怎么样怎么样了…下面是回到telegram…按钮要往上面一点」):
 // 结论句(第一行办成了什么、第二行下一步)、回 Telegram 键、标题一起写;键紧跟结论句的排法只在 page.css 一处。
 // 页上还有键要点的屏(登记完接着收钥匙、他那屏没点完、收钥匙还没生成好)不走这里。回顶:划到底再按完的长清单屏也从结论句看起(设计审 I2)。
-// 刷完那屏只说一句(他 12-14 21:06「刷一下 其实不用告诉我什么情况 只要刷好让我回去就行」「我刷脸就是允许你干一件事情」):
-// 「没成也不是这个页面上显示啊」(21:07)、「成和不成…都是助手跟我说」(21:09):办成只写「刷好了」(✓ 大字);
-// 别的(刷脸取消、没补完、没这一样、过期)页上不写字,只留回 Telegram 键,聊天里那颗键没变就再点一次;清单、说明都不留,看证件的图照留(那是他要看的)。原句 text 留在 __box.said 给测试读。
-const end = (text, title = "DONE-OK") => {
-  const ok = title === "DONE-OK" && !(MODE === "v" && !window.__box.shown);   // 看证件没出图不算刷好
-  const say = ok ? L.ok : "";
-  window.__box.said = text; $("note").classList.toggle("head", ok);
-  put($("note"), say); put($("back"), L.back); document.title = title; scrollTo(0, 0); };
+// 到头那屏写什么只在 face.js 一处(三张刷脸页同一份):办成只写「刷好了」(line = 要他本人知道的那一句:总管开过哪几样);
+// 没成写 text 这一句,没有空着的屏(他 12-15 13:54)。原句 text 留在 __box.said 给测试读。
+const end = (text, title = "DONE-OK", line = "") => {
+  window.__box.said = text; document.title = title;
+  if (title === "DONE-OK" && !(MODE === "v" && !window.__box.shown)) Face.ok(line); else Face.no(text); };   // 看证件没出图不算刷好
 function lines(texts) {
   $("list").replaceChildren(...texts.map((k) => { const li = document.createElement("li"); put(li, k); return li; }));
 }
@@ -444,8 +483,10 @@ async function run(fn, onRefuse) {
     $("bar").hidden = true;                       // 出错就收条:不能一边写没成、一边条还在动(自查 12-13 15:0x)
     if (e instanceof Refuse) {                    // 设计审 v8 M3:回一行拒了第几样、哪条锁,不带值
       if (onRefuse && !e.after) await onRefuse(e);   // 号交出以后才拒的(积压那几样):请求已办完,不再报到请求上
-      window.__box.refused = { n: e.n, lock: e.lock }; end(refusedSay(e), "DONE-REFUSED");
-    } else { window.__box.error = String(e.message || e); end(L[e.why] || L.failed, "DONE-ERROR"); }
+      window.__box.refused = { n: e.n, lock: e.lock };
+      end(refusedSay(e), "DONE-REFUSED");
+      if (onRefuse && !e.after) Face.fail({ why: "box_refused" });   // 报到单上了,助手当场收到信:页上不写第几样哪条锁
+    } else { window.__box.error = String(e.message || e); if (e.out) lost(e.out); else end(L[e.why] || Face.w("failed"), "DONE-ERROR"); }
   }
 }
 
@@ -453,21 +494,22 @@ async function run(fn, onRefuse) {
 async function openMode() {
   mark("start");
   const o = await api("order", {}); mark("order");
-  if (!o.ok) { end(said(o), "DONE-ERROR"); return; }
+  if (!o.ok) { lost(o); return; }
   const confirm = o.confirm === "store" || o.confirm === "delete";
   if (o.pay) {                                       // 整包审 I4:付安全盒里那张卡,整页照线上 k.js 只说付款(他 11-05 07:27)
-    L = { ...L, down: L.payDown };                   // 付款页没接上照 k.js 那句,不提安全盒(修后复核 I4 残)
+    Face.use(undefined, true);   // 付款页没接上照 k.js 那句,不提安全盒(修后复核 I4 残)
     const head = String(o.headline || L.payBtn);
     document.title = head; put($("title"), head.replace(" · ", "\n").replace(/([^\u3000-\u9fff]) (?=\d)/g, "$1\u00a0")); $("title").style.whiteSpace = "pre-line";   // 金额跟币种(AUD 23.40)不断开,窄屏折行照线上旧页;中文后面的数(尾号 4242)照常可折,粘上会把「尾号」拆开
-    put($("what"), L.paySub); stampList(o.list); put($("go"), L.payBtn);
+    put($("what"), L.paySub); stampList(o.list); put($("go"), L.payBtn); put($("note"), o.note || "");   // note 只有刷别户的卡才有:这是谁的卡、谁在用
     const cb = $("cancel");                          // 「不付了」(照 k.js v30 A4):只让这一单付不出,不开任何东西;刷脸前才有
     put(cb, L.cancelPay); cb.hidden = false;
     let cancelled = false;
     cb.onclick = async () => {
       cb.disabled = true;
       const r = await api("cancel", {});
-      if (!r || !r.ok) { cb.disabled = false; put($("note"), L.cancelDown); return; }
-      cancelled = true; cb.hidden = true; $("go").hidden = true; end(L.payCancelled, "DONE-CANCELLED");
+      if (!r.ok && r.why !== "vault_down") return lost(r);   // 这一单已经不在等了:照说,不说没连上(设计审 I5)
+      if (!r.ok) { cb.disabled = false; put($("note"), L.cancelDown); return; }
+      cancelled = true; cb.hidden = true; $("go").hidden = true; end(L.payCancelled, "DONE-CANCELLED"); Face.fail({ why: "cancelled" });
     };
     await clickThen();
     cb.hidden = true;
@@ -476,7 +518,7 @@ async function openMode() {
     await run(async () => {
       const r = await hand(o, { me: (a, credId) => o.persons.find((p) => p.cred_ids.includes(credId)),
                                 finish: (assertion) => api("deliver", { assertion }) });
-      window.__box.delivered = r.n; end(L.paid, "DONE-OK");
+      window.__box.delivered = r.n; end(L.paid, "DONE-OK", r.out.note);
     }, (e) => api("deliver", { refused: { n: e.n, lock: e.lock } }));
     return;
   }
@@ -498,7 +540,7 @@ async function openMode() {
   await run(async () => {
     const r = await hand(o, { me: (a, credId) => o.persons.find((p) => p.cred_ids.includes(credId)),
                               finish: (assertion) => api("deliver", { assertion }) });
-    if (!confirm) $("note").classList.add("head"); end(!confirm ? L.done : !(o.rows || []).length ? L.doneConfirm : o.confirm === "delete" ? L.doneDelete : L.doneStore, "DONE-OK");   // 交好那屏的记号:这一句第一行当大标题「交好了」、屏底回 Telegram 键(只管长相;page.css 只认这一个记号)
+    end(!confirm ? L.done : !(o.rows || []).length ? L.doneConfirm : o.confirm === "delete" ? L.doneDelete : L.doneStore, "DONE-OK", r.out.note);   // 交好那屏的记号:这一句第一行当大标题「交好了」、屏底回 Telegram 键(只管长相;page.css 只认这一个记号)
     window.__box.delivered = r.n;
   }, (e) => api("deliver", { refused: { n: e.n, lock: e.lock } }));
 }
@@ -506,9 +548,9 @@ async function openMode() {
 // ── #s= 补章那一屏(换上那天第二刷)──
 async function stampMode() {
   const o = await api("stamp_order", {});
-  if (o.lang === "en" && !h.get("l")) L = T.en;
+  if (o.lang === "en" && !h.get("l")) useEn();
   document.title = L.stampTitle; subTitle(L.stampTitle);
-  if (!o.ok) { end(o.why === "nothing_to_stamp" ? L.nothingToStamp : said(o), o.why === "nothing_to_stamp" ? "DONE-NOTHING" : "DONE-ERROR"); return; }   // 没东西可补:没刷脸,不写「刷好了」,只留回键(整包审 M1)
+  if (!o.ok) { if (o.why === "nothing_to_stamp") end(L.nothingToStamp, "DONE-NOTHING"); else lost(o); return; }   // 没东西可补:没刷脸,不写「刷好了」(整包审 M1)
   rid = o.order_id;
   put($("what"), L.stampWhat);
   const now = new Date();
@@ -529,8 +571,8 @@ function bar(k, n, big) { const b = $("bar"); b.max = n; if (big) b.removeAttrib
 // ── #v= 看证件 ──
 async function viewMode() {
   const o = await api("view_order", { items: h.get("v") || "" });
-  if (!o.ok) { end(said(o), "DONE-ERROR"); return; }
-  rid = o.order_id; if (o.lang === "en" && !h.get("l")) L = T.en;
+  if (!o.ok) { lost(o); return; }
+  rid = o.order_id; if (o.lang === "en" && !h.get("l")) useEn();
   document.title = L.title; put($("title"), L.title);
   put($("what"), L.viewWhat);
   const items = (h.get("v") || "").split(",").filter(Boolean);
@@ -539,34 +581,41 @@ async function viewMode() {
   await clickThen();
   await run(async () => {
     const r = await hand(o, {
-      me: async (assertion) => { const a = await api("view_auth", { order_id: rid, assertion }); if (!a.ok) return null; o.list = a.list || []; return a.me; },   // 清单认人后才给
+      me: async (assertion) => { const a = await api("view_auth", { order_id: rid, assertion }); if (!a.ok) throw notGot(a); o.list = a.list || []; return a.me; },   // 清单认人后才给
       finish: () => api("view_finish", { order_id: rid }) }).catch((e) => {
       if (e.out && (e.out.why === "no_permission" || e.out.why === "not_stored")) return { out: e.out, shown: false };
       throw e;
     });
     const out = r.out, docs = out.docs || (out.pages ? [{ pages: out.pages }] : [{ why: out.why }]);
-    const nodes = [];
-    for (const d of docs) {
-      if (d.pages) for (const pg of d.pages) {
+    const nodes = [], whys = [], many = docs.length > 1;       // 一页几样:每样上面一行写是谁的什么,没出图的那样写一句;只看一样又没出图 ⇒ 那句就是结论,写在键上面
+    const add = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; put(e, text); nodes.push(e); return e; };
+    for (const [n, d] of docs.entries()) {
+      if (many) add("h2", "doc-what", d.what || (items[n] ? label({ 叫什么: items[n], 户: "" }) : ""));
+      if (d.pages) { for (const pg of d.pages) {
         const img = document.createElement("img");
         img.src = URL.createObjectURL(new Blob([unb64(pg.b64)], { type: pg.mime === "image/png" ? "image/png" : "image/jpeg" }));
         img.style.maxWidth = "100%"; nodes.push(img);
-      } else { const p = document.createElement("p"); const why = d.why === "no_permission" ? L.noPerm : d.why === "too_big" ? L.tooBig : L.notStored; put(p, why.split("\n")[0]); p.dataset.full = why; nodes.push(p); }
+      } continue; }
+      const why = d.why === "no_permission" ? L.noPerm : d.why === "too_big" ? L.tooBig : L.notStored;
+      whys.push(why);
+      if (many) add("p", "doc-why", why.split("\n")[0]);
+      if (d.why === "too_big" && d.item) {                     // 一发装不下的那样:给一颗单独打开的键
+        const a = add("a", "doc-one", L.openOne), q = new URLSearchParams({ v: d.item, ...(BACK ? { b: BACK } : {}), ...(L === T.en ? { l: "en" } : {}) });
+        a.href = "#" + q; a.onclick = () => setTimeout(() => location.reload(), 0);
+      }
     }
     window.__box.shown = docs.reduce((a, d) => a + (d.pages ? d.pages.length : 0), 0);
-    const none = !window.__box.shown && docs.length === 1;   // 只看一样、又没出图:那句原因就是结论,写在键上面,图位不再重复(他 12-14 18:29「上面要写清楚已经怎么样了」)
-    $("view").replaceChildren(...nodes.filter((n) => n.tagName === "IMG"));   // 图位只放图;没出图那几样的原因不上页,留在 __box.said(整包审 I2)
-    const whys = nodes.filter((n) => n.tagName !== "IMG").map((n) => n.dataset.full);
-    end(none ? whys[0] : [window.__box.shown ? L.doneView : L.noneShown, ...whys].join("\n\n"), "DONE-OK");
+    $("view").replaceChildren(...nodes);
+    end(!window.__box.shown && !many ? whys[0] : [window.__box.shown ? L.doneView : L.noneShown, ...whys].join("\n\n"), "DONE-OK");
   });
 }
 
 // ── #e= 成员登记 ──
 async function enrollMode() {
   const b = await api("enroll_begin", {});
-  if (b.lang === "en" && !h.get("l")) L = T.en;
+  if (b.lang === "en" && !h.get("l")) useEn();
   document.title = L.enrollTitle; subTitle(L.enrollTitle);
-  if (!b.ok) { end(said(b), "DONE-ERROR"); return; }
+  if (!b.ok) { lost(b); return; }
   if (b.already) { put($("note"), L.already); document.title = "DONE-OK"; return toPin(); }
   put($("go"), L.btnEnroll);
   for (;;) {
@@ -591,10 +640,13 @@ async function enrollMode() {
                     ...(cred.response.getTransports ? { transports: cred.response.getTransports() } : {}) } };
       const out = await api("enroll_finish", { credential, age_pub: pub, keyfile_b64: keyfile });
       if (out.why === "not_synced") { put($("note"), L.notSynced); window.__box.error = "not_synced"; continue; }
-      if (!out.ok) throw fail(out.why === "vault_down" ? "down" : "failed");
+      if (!out.ok) throw out.why === "vault_down" ? notGot(out) : fail("failed");
       put($("note"), L.enrolled); document.title = "DONE-OK";
       return toPin();
-    } catch (e) { window.__box.error = String(e.message || e); end(L[e.why] || L.failed, "DONE-ERROR"); return; }
+    } catch (e) {
+      if (e && e.name === "NotAllowedError") { put($("note"), ""); continue; }   // 取消、没弹出来:键留着再点
+      window.__box.error = String(e.message || e); if (e.out) lost(e.out); else end(L[e.why] || Face.w("failed"), "DONE-ERROR"); return;
+    }
   }
 }
 
@@ -606,7 +658,7 @@ async function toPin() {
     await clickThen(b2);
     const o = await api("pin_order", {});
     if (o.ok) return pinMode(o);
-    if (o.why !== "nothing_to_pin") { end(said(o), "DONE-ERROR"); return; }
+    if (o.why !== "nothing_to_pin") { lost(o); return; }
     put($("note"), L.pinNotYet);
   }
 }
@@ -644,7 +696,7 @@ async function pinMode(o) {
     const pins = { ...old };
     for (const t of ts) pins[t] = { ...got[t] };
     const out = await api("pin_finish", { assertion, tenants: ts, keyfile_b64: await sealKeyfile(b64(prf), { ...kf, pins }) });
-    if (!out.ok) throw fail(out.why === "vault_down" ? "down" : "failed");
+    if (!out.ok) throw out.why === "vault_down" ? notGot(out) : fail("failed");
     put($("what"), ""); end(L.pinDone, "DONE-OK");
   });
 }
@@ -652,9 +704,9 @@ async function pinMode(o) {
 // ── #c= 他那一屏 ──
 async function cutMode() {
   const o = await api("cut_order", {});
-  if (o.lang === "en" && !h.get("l")) L = T.en;
+  if (o.lang === "en" && !h.get("l")) useEn();
   document.title = L.cutTitle; subTitle(L.cutTitle);
-  if (!o.ok) { end(o.why === "not_enrolled" ? L.notEnrolled((o.who || []).join(L.sep)) : said(o), "DONE-ERROR"); return; }
+  if (!o.ok) { if (o.why === "not_enrolled") end(L.notEnrolled((o.who || []).join(L.sep)), "DONE-ERROR"); else lost(o); return; }
   if (o.codes_only) {                                // 交过了、重开这张:刷一下,用他口令文件里钉的户公钥给每人算那行码(I2),不再生成
     put($("go"), L.btnCodes); await clickThen();
     await run(async () => {
@@ -703,7 +755,7 @@ async function cutMode() {
                   seen: { ...(kf.seen || {}), [o.tenant]: o.rows.map((r) => ({ id: r.id, age_pub: r.age_pub, keys: r.keys })) } };
     const owner_keyfile_b64 = await sealKeyfile(b64(prf), nkf);
     const out = await api("cut_finish", { assertion, pubs, packages, owner_keyfile_b64, kf_fp: o.kf_fp, ...(recovery ? { recovery } : {}) });
-    if (!out.ok) throw fail(out.why === "vault_down" ? "down" : out.why === "stale" ? "stale" : "failed");   // 整包审 I3
+    if (!out.ok) throw out.why === "vault_down" ? notGot(recovery ? { ...out, say: L.cutDown } : out) : fail(out.why === "stale" ? "stale" : "failed");   // 整包审 I3
     const mine = { ...(o.mine || {}), ...Object.fromEntries(Object.entries(packages[o.owner.id]).map(([k, v]) => [`${o.tenant}|${k}`, v])) };
     const wrapNow = wrapAll(nkf, mine);
     if (!on("W1")) window.__box.wrappedAtCut = await wrapNow();     // 只给判据消融:改回首刷就包
@@ -714,8 +766,9 @@ async function cutMode() {
     // 作废要服务器那张单的 void_ch(只有重开那张 cut_order 发),所以点了先重取一张、再刷一次脸
     await voidFlow(async () => {
       const o2 = await api("cut_order", {});
-      if (!o2.ok || !o2.codes_only) throw fail("failed");
-      const r = await passkeyPrf(o2);
+      if (!o2.ok) throw notGot(o2);
+      if (!o2.codes_only) throw fail("failed");
+      const r = await passkeyPrf(o2, $("go2"));
       if (!o2.owner.cred_ids.includes(r.credId)) throw new Refuse(0, 0);
       if (!r.prf) throw fail("noPrf");
       return { o: o2, kf: await openKeyfile(o2.owner.keyfile, r.prf), assertion: r.assertion, prf: r.prf };
@@ -734,8 +787,8 @@ async function voidFlow(getCtx) {
   for (const t of vt) { delete pins[t]; delete seen[t]; }
   const out = await api("cut_void", { assertion, tenants: vt, kf_fp: o.kf_fp,
     owner_keyfile_b64: await sealKeyfile(b64(prf), { ...kf, pins, seen }) });
-  if (!out.ok) throw fail(out.why === "vault_down" ? "down" : "failed");
-  lines([]); put($("what"), ""); window.__box.voided = vt; end(L.voided(vt.length), "DONE-OK");
+  if (!out.ok) throw out.why === "vault_down" ? notGot(out) : fail("failed");
+  lines([]); put($("what"), ""); window.__box.voided = vt; end(L.voided(vt.length), "DONE-OK", L.voided(vt.length));
 }
 
 async function main() {
@@ -757,7 +810,8 @@ async function main() {
     return;
   }
   const modes = { u: openMode, e: enrollMode, c: cutMode, s: stampMode, v: viewMode };
-  if (!modes[MODE]) { end(L.failed, "DONE-ERROR"); return; }
+  if (!modes[MODE]) { end(Face.w("failed"), "DONE-ERROR"); return; }
+  if (!window.PublicKeyCredential || !navigator.credentials) { end(Face.w("noPasskey"), "DONE-ERROR"); return; }
   await modes[MODE]();
 }
 
