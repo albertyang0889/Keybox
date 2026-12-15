@@ -143,7 +143,7 @@ const code = h.get("e") || h.get("c") || h.get("s") || "";
 let rid = h.get("u") || (MODE === "s" ? "s:" + code : "");
 let L = T[h.get("l") === "en" ? "en" : "zh"]; Face.use(h.get("l") || "", h.get("p") === "1");
 const useEn = () => { L = T.en; Face.use("en"); };
-try { history.replaceState(null, "", location.pathname); } catch (e) { /* 不留在历史里 */ }
+try { history.replaceState(null, "", location.pathname + (h.get("l") === "en" ? "#l=en" : "")); } catch (e) { /* 不留在历史里;只留语言,旧标签重新载入那一屏英文户照旧英文 */ }
 
 // 刷完「回到 Telegram」回哪台(ALB-5194 他 12-15 10:48「应该直接回来的吧，以前是」):链接上带的发键那台(b)交给安全盒,
 // 它只认自家名单里的、回 bot;开锁单它直接回单上那台。有就用 https://t.me/<台>(Safari 不弹「在 Telegram 中打开?」),没有照旧 tg://
@@ -810,7 +810,7 @@ async function main() {
     return;
   }
   const modes = { u: openMode, e: enrollMode, c: cutMode, s: stampMode, v: viewMode };
-  if (!modes[MODE]) { end(Face.w("failed"), "DONE-ERROR"); return; }
+  if (!modes[MODE]) { end(Face.w("used"), "DONE-ERROR"); return; }
   if (!window.PublicKeyCredential || !navigator.credentials) { end(Face.w("noPasskey"), "DONE-ERROR"); return; }
   await modes[MODE]();
 }

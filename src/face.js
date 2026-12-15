@@ -9,6 +9,7 @@
     zh: {
       back: "回到 Telegram", ok: "刷好了", adminOpened: "总管已打开",
       gone: "这件已经不在等了，要的话跟助理再说一声。", expired: "这一页过期了，回 Telegram 重新点一下。",
+      used: "这一页可以关掉了。",   // 网址后半截没了(旧标签重新载入):认不出是哪件、刷没刷过,只写两种都对的话(他 12-15 17:33)
       half: "刷到一半停了，再点一下就行。", badSig: "这把钥匙对不上，再点一下试试。",
       down: "安全盒这会儿没接上，稍等一下再点一次。", payDown: "这会儿没连上，稍等一下再点一次。", busy: "点得有点多，等一分钟再点。",
       noKey: "安全盒还没有能用的钥匙，在聊天里说一声「设置安全盒」。",
@@ -19,6 +20,7 @@
     en: {
       back: "Back to Telegram", ok: "Done", adminOpened: "Opened by the admin",
       gone: "This isn't waiting any more. If you still need it, just tell your assistant.", expired: "This page has expired. Go back to Telegram and tap the button again.",
+      used: "You can close this page.",
       half: "That stopped halfway. Just tap again.", badSig: "That key didn't match. Tap again.",
       down: "Safe Box isn't reachable right now. Wait a moment and tap again.", payDown: "Can't connect right now. Wait a moment and tap again.", busy: "Too many taps. Wait a minute and try again.",
       noKey: "Your Safe Box has no key yet. Say \"set up Safe Box\" in the chat.",
