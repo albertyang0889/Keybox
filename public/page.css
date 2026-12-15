@@ -95,3 +95,7 @@ h1[style*=pre-line]{font-size:30px;letter-spacing:.06em;margin-left:.06em}   /* 
 
 /* 刷完那屏只留一句 + 回键(他 12-14 21:06):清单、说明、码都收起;看证件的图(#view)、换上没包上时的作废键(#go2)照留 */
 :root:has(#back:not(:empty)) :is(.lock,h1,#what,#list,#count,#stampWhat,#stamps,#code,#go,#cancel){display:none!important}
+/* 看证件一页几样:每样上面一行写是谁的什么、没出图的那样一句、装不下的那样一颗单独打开的键(新开盒页、show.html 同用) */
+#view .doc-what{font-size:17px;font-weight:600;margin:26px 2px 8px}
+#view .doc-why{color:var(--soft);font-size:15px;margin:0 2px}
+#view .doc-one{display:block;text-align:center;padding:13px 22px;border-radius:999px;background:var(--go);color:var(--fg);text-decoration:none}
