@@ -143,11 +143,17 @@ let rid = h.get("u") || (MODE === "s" ? "s:" + code : "");
 let L = T[h.get("l") === "en" ? "en" : "zh"];
 try { history.replaceState(null, "", location.pathname); } catch (e) { /* 不留在历史里 */ }
 
+// 刷完「回到 Telegram」回哪台(ALB-5194 他 12-15 10:48「应该直接回来的吧，以前是」):链接上带的发键那台(b)交给安全盒,
+// 它只认自家名单里的、回 bot;开锁单它直接回单上那台。有就用 https://t.me/<台>(Safari 不弹「在 Telegram 中打开?」),没有照旧 tg://
+const BACK = /^[A-Za-z0-9_]{3,40}$/.test(h.get("b") || "") ? h.get("b") : "";
 async function api(path, body) {
   try {
     const r = await fetch(`${VAULT}/box/${path}?r=${encodeURIComponent(rid)}`, { method: "POST",
-      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ unlock_request_id: rid, ...(code ? { code } : {}), ...body }) });
-    return await r.json();
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ unlock_request_id: rid, ...(code ? { code } : {}), ...(BACK ? { back: BACK } : {}), ...body }) });
+    const j = await r.json();
+    if (j && /^[A-Za-z0-9_]{3,40}$/.test(j.bot || "")) $("back").href = "https://t.me/" + j.bot;
+    return j;
   } catch (e) { return { ok: false, why: "vault_down" }; }
 }
 const RETRY = new Set(["challenge_expired", "bad_signature", "error", "crypto_error"]);   // 再点一次会好的;别的(没时窗、没登记、办不了)再点结果一样(列全表第 27 行)
