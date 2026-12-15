@@ -47,6 +47,10 @@
     hide("go", true); hide("cancel", true); hide("bar", true);
     $("note").classList.toggle("head", !!ok);
     put("note", ok ? w("ok") + (line ? "\n" + line : "") : (line || "")); put("back", w("back"));
+    if ($("back").getAttribute("href") === "tg://") {   // 这一页早先安全盒核过回哪台(旧标签重新载入、网址后半截没了):照那台回,不弹「在 Telegram 中打开?」
+      var kept = ""; try { kept = sessionStorage.getItem("vaultBack") || ""; } catch (e) {}
+      if (/^[A-Za-z0-9_]{3,40}$/.test(kept)) $("back").href = "https://t.me/" + kept;
+    }
     $("back").onclick = function () { setTimeout(function () { window.close(); }, 300); };   // 点了就把这页关掉(旧页一直这样):见 bot 那句
     if (window.scrollTo) window.scrollTo(0, 0);
   }
@@ -56,7 +60,10 @@
     // 回哪台:只认安全盒核过自家名单才回的那一格;没有就照旧 tg://。点了就把这页关掉(旧页一直这样):下一次刷是新开的一页,
     // Safari 里同一页反复用,点 https://t.me 也会弹「要不要打开」(苹果论坛 808071)
     bot: function (r) {
-      if (r && /^[A-Za-z0-9_]{3,40}$/.test(r.bot || "")) $("back").href = "https://t.me/" + r.bot;
+      if (r && /^[A-Za-z0-9_]{3,40}$/.test(r.bot || "")) {
+        $("back").href = "https://t.me/" + r.bot;
+        try { sessionStorage.setItem("vaultBack", r.bot); } catch (e) {}   // 安全盒核过的台记在这一页:旧标签重新载入那屏不问安全盒,照它回(第 17 格)
+      }
     },
     ok: function (line) { stop(true, line); },                 // 刷好了;line 只放要他本人知道的那一句(总管开过哪几样、iCloud 同步)
     no: function (line) { stop(false, line || w("failed")); },   // 到头了没成:总有一句
