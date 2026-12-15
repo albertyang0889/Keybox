@@ -153,7 +153,7 @@ const BACK = /^[A-Za-z0-9_]{3,40}$/.test(h.get("b") || "") ? h.get("b") : "";
 async function api(path, body) {
   try {
     const r = await fetch(`${VAULT}/box/${path}?r=${encodeURIComponent(rid)}`, { method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "text/plain" },   // 写 text/plain 浏览器就不先来一趟「准不准跨站」(手机上一趟约 0.4 秒;他 12-15 20:58「能优化就优化」);安全盒不看这一格,认的是单号和刷脸签名
       body: JSON.stringify({ unlock_request_id: rid, ...(code ? { code } : {}), ...(BACK ? { back: BACK } : {}), ...body }) });
     const j = await r.json();
     Face.bot(j);
@@ -424,7 +424,7 @@ async function hand(o, how) {
     let j = null;
     try {
       const r = await fetch(`${VAULT}/box/${path}?r=${encodeURIComponent(rid)}&n=${i}`, { method: "POST",
-        headers: { "Content-Type": "application/octet-stream", ...(key ? { Authorization: `Box ${key}` } : {}) }, body: ct });
+        headers: { "Content-Type": "text/plain", ...(key ? { Authorization: `Box ${key}` } : {}) }, body: ct });
       j = await r.json();
     } catch (e) { /* 断线、回的不是安全盒的话 */ }
     if (!j || !j.ok) throw notGot(j);
