@@ -5,14 +5,12 @@
 //               (锁 L6:口令文件里钉过这一户的户公钥,解出来的那把算出的公钥要一样;没钉一律不开)→ 每样整份解开、里层名字四格逐样比(锁 1)、
 //               类 → 哪一把(锁 2)、核章(锁 ST,v9 第 6 条:章只有解得开户钥匙的页算得出)→ 全对上才整份封给这一单的一次性公钥交回。
 //               服务器说「待盖章」的那几样(刚存、重封过),这一刷顺手盖好章、封回户公钥交上(盖章 = HKDF 从户私钥派生章钥 → HMAC)。
-//   #e=<号>      成员登记(块「换上」):建通行密钥(带 PRF)→ 页生成人钥匙、PRF 当口令封成口令文件 → 只交公钥(登记这一下不念码)。
-//               他生成好以后同一条链接「收钥匙」:刷一次 → 服务器递她那几户的户公钥 → 一人一串码(她这一刷的人公钥 + 她收的全部户公钥)
-//               电话里跟他屏上她那行对 → 钉。
-//   #c=<号>      他那一屏:列每人包给哪几把 → 刷一次:生成这户两把户钥匙、只包给他自己(口令文件里那把,锁 C2)和恢复码、
-//               头一回生成恢复码给他抄 → 户公钥和这屏的名单钉进他的口令文件 → 只交公钥和这两份包 → 列每人一串码(他 16:08 点确认一人一串)。
-//               家里人念码,跟哪一行一样他就点那一行「对上了」(再点取消),每一行都点完页才包给名单上的人、写换好(先核后包,原 C1;
-//               他 18:06 点确认;不按名字认人,点了哪几行只在这页里)。重开这张:刷一下再看每人的码、照样逐行点;有一行一直没人来 →
-//               「作废重来」把还没重封的户全作废(只有这一颗,一串码看不出是哪户;还没包出去,删了就完)。
+//   #e=<号>      成员登记(块「换上」):建通行密钥(带 PRF)→ 页生成人钥匙、PRF 当口令封成口令文件 → 只交公钥。
+//               他换好以后同一条链接「收钥匙」:一颗键刷一下 → 服务器递她那几户的户公钥 → 没钉过的直接钉进口令文件(12-16 起不念码,
+//               他 17:05「中途不会被换钥匙」、17:13「一摁它一刷一刷脸回来就结束了」);钉过的户这回不一样才写明、多点一下(锁 C5)。
+//   #c=<号>      他那一屏:列每人包给哪几把 → 刷一次:生成这户两把户钥匙、包给他自己(口令文件里那把,锁 C2)和恢复码、
+//               头一回生成恢复码给他抄 → 户公钥和这屏的名单钉进他的口令文件 → 交上 → 当场包给名单上的人(wrapAll)、写换好。
+//               重开这张:刷一下补包上一回没包上的;补包没成才出「作废重来」(还没重封的户全作废)。
 //   #s=<号>      补章那一屏(换上那天第二刷):重封好的每一样逐样解开、盖章、封回。
 //   #v=<一串>    看证件(网页证件块那条路):刷脸后安全盒认出是谁才给料,页解开、比、核章,图只回给这个浏览器。
 // 加解密只用 typage(age 官方 TS 库,钉 0.3.1)的公开接口 + 浏览器自带 WebAuthn / WebCrypto(HKDF、HMAC);不手拼 age 头和 STREAM。
@@ -44,11 +42,10 @@ const T = {
         paySub: "刷脸就是确认付款，卡号不会被保存", payBtn: "💳 刷脸确认付款", cancelPay: "不付了，取消",
         payCancelled: "取消了，这笔不会付\n可以回 Telegram 了", paid: "确认好了，助手这就去付\n可以回 Telegram 了",
         cancelDown: "这会儿没连上，稍等一下再点一次。",
-        btnToPin: "🔑 他说钥匙生成好了，点这里收钥匙", pinAlready: "这几把钥匙你都收好了，不用再对\n可以回 Telegram 了", btnCodes: "🔓 刷脸再看一遍每人的\u2060码", btnPin: "🔐 刷脸收钥匙", pinSave: "🔒 都对上了，收下",
-        pinNotYet: "他那边钥匙还没生成好。等他说好了，再点一次上面那颗键。",
-        pinHint: "电话里把下面这串码念给他听，跟他屏上你那一行一样，就点「对上了」。等多久都行，这页开着就好。",
-        pinRow: (c) => `你的码 · ${c}`, pinAgain: "你已经收过钥匙了。只有他刚跟你说了「作废重来」，才跟他对这串码；不然就是有人在动手脚，别点。", pinDone: "收好了，以后每次开，这台手机都会先核这把钥匙，被换过会直接拦下\n可以回 Telegram 了",
-        houseCodes: "钥匙生成好了，每人跟你对上、你全点完才包给他们。等你要换的几户都生成好，再电话请每人点「收钥匙」，她念的码跟下面哪一行一样，就点那一行的「对上了」（点错了再点一下取消）；有一行一直没人打来，就点「作废重来」：", left: (n) => `还有 ${n} 行没点「对上了」，点完才算换好。`, btnVoid: "有人对不上，作废重来", voidHint: "作废还没封好的这几户，你再点各户链接重新换一次，家里人再收一次钥匙。", voided: (n) => `作废了 ${n} 户\n回 Telegram 重新点各户的链接再换一次`, voidNone: "这几户都已经封好了，不能作废\n回 Telegram 跟助理说一声", houseRow: (who, c) => `${who} · ${c}`, houseRowBad: (who) => `${who} · 这个人的钥匙前后不一样，点「作废重来」`,
+        btnToPin: "🔑 他说钥匙生成好了，点这里收钥匙", pinAlready: "这几把钥匙你都收好了\n可以回 Telegram 了", btnCodes: "🔓 刷脸接着换\u2060上", btnPin: "🔐 刷脸收钥匙", pinSave: "🔒 收下新的钥匙",
+        pinNotYet: "他那边钥匙还没生成好。等他说好了，再点一次下面那颗键。",
+        pinAgain: "这一户的钥匙跟你收过的不一样。只有他刚跟你说了「作废重来」，才点下面那颗键收下；不然就是有人在动手脚，别点。", pinDone: "收好了，以后每次开，这台手机都会先核这把钥匙，被换过会直接拦下\n可以回 Telegram 了",
+        btnVoid: "作废重来", voidHint: "作废还没封好的这几户，你再点各户链接重新换一次，家里人再收一次钥匙。", voided: (n) => `作废了 ${n} 户\n回 Telegram 重新点各户的链接再换一次`, voidNone: "这几户都已经封好了，不能作废\n回 Telegram 跟助理说一声",
         cutDown: "这会儿没接上，稍等一下再点一次。\n等下页上要是又给一串恢复码，以新的那串为准。",
         stale: "没交：你在另一张屏上已经先做完了一户，这张是那之前打开的\n回 Telegram 重新点开这一户的链接再做一次（刚才这张显示的恢复码不用记）",
         badHouseKey: "没办成：安全盒递来的这一户的钥匙跟你手机上记的那把对不上，什么都没动\n回 Telegram 跟助理说一声",
@@ -64,10 +61,10 @@ const T = {
         store: "这次存：", del: "这次删：", btnConfirm: "🔓 刷脸确认", doneConfirm: "确认好了\n可以回 Telegram 了", doneStore: "存好了\n可以回 Telegram 了", doneDelete: "删好了\n可以回 Telegram 了",
         enrollTitle: "安全盒 · 登记这台手机", btnEnroll: "🔐 刷脸建这台手机的钥\u2060匙", enrolled: "建好了。等他说钥匙生成好了，再点下面那颗键收钥匙。",
         already: "这台手机已经登记过了。", notSynced: "这把通行密钥不会同步备份，换手机就开不了\n在设置里打开 iCloud 钥匙串（密码），再点一次上面那颗键",
-        cutTitle: "安全盒 · 换上", cutHint: "这一户会包给这几个人，每人打电话跟你对上码、你全点完才包：", cutSolo: "这一户只有你自己，不用跟谁对码。",
+        cutTitle: "安全盒 · 换上", cutHint: "刷一下脸就换上，钥匙会包给这几个人：", cutSolo: "这一户只有你自己。",
         row: (who, keys) => `${who} · 包给他：${keys}`, keyName: { "证件": "证件", "卡和私密": "卡和私密" }, sep: "、",
-        matched: "对上了", btnCut: "🔓 刷脸换上这一户", recovery: "这是恢复码，抄在纸上收好（手机全丢了靠它找回）：", copied: "抄好了",
-        doneCut: "换好了\n可以回 Telegram 了", doneFail: "都点了，但没交上去\n关掉页，回 Telegram 再点一次链接、重新点一遍", notEnrolled: (w) => `还有人没登记：${w}\n等他们登记好，回 Telegram 再点一次`,
+        btnCut: "🔓 刷脸换上这一户", recovery: "这是恢复码，抄在纸上收好（手机全丢了靠它找回）：", copied: "抄好了",
+        doneCut: "换好了\n可以回 Telegram 了", doneFail: "没交上去\n关掉页，回 Telegram 再点一次链接", notEnrolled: (w) => `还有人没登记：${w}\n等他们登记好，回 Telegram 再点一次`,
         stampTitle: "安全盒 · 补章", stampWhat: "这次补章：", btnStamp: "🔓 刷脸补章", doneStamp: (n) => `✅ 全部补完了，${n} 样都存好了\n可以回 Telegram 了`,
         stampPart: (k, m) => `补好了 ${k} 样，都存下了；还剩 ${m} 样\n回 Telegram 再点一下那颗补章按钮，刷一次脸补完（Telegram 里已经说补完了的，就不用再点）。`,
         laterRefused: (word, n, why) => `${word}补章停在第 ${n} 样：${why}，补好的都存下了\n回 Telegram 跟助理说一声`,
@@ -83,16 +80,12 @@ const T = {
         paySub: "Face\u00a0ID confirms the payment. Your card number won't be saved.", payBtn: "💳 Confirm payment with Face\u00a0ID",
         cancelPay: "Don't pay, cancel", payCancelled: "Cancelled. This won't be paid.\nYou can go back to Telegram.",
         paid: "Confirmed. Your assistant will pay now.\nYou can go back to Telegram.", cancelDown: "Can't connect right now. Wait a moment and tap again.",
-        btnToPin: "🔑 Tap here once they say the keys are ready", pinAlready: "You already have all these keys. Nothing to check.\nYou can go back to Telegram.",
-        btnCodes: "🔓 Show everyone's code again with Face\u00a0ID", btnPin: "🔐 Get the keys with Face\u00a0ID", pinSave: "🔒 All match, keep\u00a0them",
-        pinNotYet: "The keys aren't ready yet. Tap the button above again once they say they are.",
-        pinHint: "Read this code out on the phone. If it matches your line on their screen, tap \"Matches\". Take as long as you need; just keep this page open.",
-        pinRow: (c) => `Your code · ${c}`, pinAgain: "You already have these keys. Only check this code if they've just told you to start over; otherwise someone is tampering, so don't tap.", pinDone: "Saved. From now on this phone checks this key every time and blocks it if it's been swapped.\nYou can go back to Telegram.",
-        houseCodes: "The keys are ready. Each person only gets them once their code matches yours and you've tapped every line. Once every household you're switching is ready, call each person and ask them to tap \"Get the keys\". When the code they read out is the same as a line below, tap \"Matches\" on that line (tap it again to undo); if a line's person never calls, tap \"start over\":",
-        left: (n) => `${n} line${n === 1 ? "" : "s"} not tapped yet. It's only switched over once every line is tapped.`,
-        btnVoid: "Someone's code doesn't match, start over", voidHint: "This cancels the households not sealed yet. Open each household's link again to redo it, and everyone gets the keys again.",
+        btnToPin: "🔑 Tap here once they say the keys are ready", pinAlready: "You already have all these keys.\nYou can go back to Telegram.",
+        btnCodes: "🔓 Carry on switching over with Face\u00a0ID", btnPin: "🔐 Get the keys with Face\u00a0ID", pinSave: "🔒 Keep the new\u00a0keys",
+        pinNotYet: "The keys aren't ready yet. Tap the button below again once they say they are.",
+        pinAgain: "This household's keys aren't the ones you already have. Only tap the button below if they've just told you they started over; otherwise someone is tampering, so don't tap.", pinDone: "Saved. From now on this phone checks this key every time and blocks it if it's been swapped.\nYou can go back to Telegram.",
+        btnVoid: "Start over", voidHint: "This cancels the households not sealed yet. Open each household's link again to redo it, and everyone gets the keys again.",
         voided: (n) => `Cancelled ${n} household${n === 1 ? "" : "s"}.\nGo back to Telegram and open each household's link again.`, voidNone: "These households are already sealed and can't be cancelled.\nGo back to Telegram and tell your assistant.",
-        houseRow: (who, c) => `${who} · ${c}`, houseRowBad: (who) => `${who} · this person's key isn't the same everywhere, tap "start over"`,
         cutDown: "Can't connect right now. Wait a moment and tap again.\nIf the page then shows another recovery code, keep the new one.",
         stale: "Not saved: you finished another household on a different screen after this one was opened.\nGo back to Telegram and open this household's link again (ignore the recovery code shown here).",
         badHouseKey: "Didn't go through: the household key Safe Box sent doesn't match the one your phone remembers. Nothing was changed.\nGo back to Telegram and tell your assistant.",
@@ -110,11 +103,11 @@ const T = {
         enrolled: "Done. Once they say the keys are ready, tap the button below to get the keys.",
         already: "This phone is already set up.",
         notSynced: "This passkey won't be backed up, so a new phone couldn't open the box.\nTurn on iCloud Keychain (Passwords) in Settings, then tap the button above again.",
-        cutTitle: "Safe Box · Switch over", cutHint: "The household key will go to these people only after each one calls you, the codes match, and you've tapped every line:", cutSolo: "You're the only one in this household, so there are no codes to check.",
+        cutTitle: "Safe Box · Switch over", cutHint: "Scan your face to switch over. The household key goes to these people:", cutSolo: "You're the only one in this household.",
         row: (who, keys) => `${who} · gets: ${keys}`, keyName: { "证件": "IDs", "卡和私密": "cards & private" }, sep: ", ",
-        matched: "Matches", btnCut: "🔓 Switch this household over with Face\u00a0ID",
+        btnCut: "🔓 Switch this household over with Face\u00a0ID",
         recovery: "This is the recovery code. Write it on paper and keep it safe (it's how you get back in if every phone is lost):",
-        copied: "I've written it down", doneCut: "Switched over.\nYou can go back to Telegram.", doneFail: "All tapped, but it didn't go through.\nClose this page, go back to Telegram, open the link again and tap them again.", notEnrolled: (w) => `Not set up yet: ${w}.\nOnce they have, go back to Telegram and tap again.`,
+        copied: "I've written it down", doneCut: "Switched over.\nYou can go back to Telegram.", doneFail: "Didn't go through.\nClose this page, go back to Telegram and open the link again.", notEnrolled: (w) => `Not set up yet: ${w}.\nOnce they have, go back to Telegram and tap again.`,
         stampTitle: "Safe Box · Seal", stampWhat: "Sealing:", btnStamp: "🔓 Seal these with Face\u00a0ID", doneStamp: (n) => `✅ All done: ${n} sealed and saved.\nYou can go back to Telegram.`,
         stampPart: (k, m) => `Sealed ${k}, all saved; ${m} left.\nGo back to Telegram, tap the seal button again and use Face\u00a0ID once to finish (if Telegram already says it is all done, no need).`,
         laterRefused: (word, n, why) => `${word}Sealing stopped at item ${n}: it ${why}; what was already sealed is saved.\nGo back to Telegram and tell your assistant.`,
@@ -221,66 +214,17 @@ async function stampOk(houseSk, p) {
 }
 const sealTo = async (pub, plain) => { const e = new Encrypter(); e.addRecipient(pub); return e.encrypt(plain); };
 
-// 一串人能对的码:SHA-256(公钥串)前 60 位,12 个 base32 字,四个一组
-async function codeOf(pub) {
-  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", enc(pub)));
-  let bits = "", s = "";
-  for (const x of d.subarray(0, 8)) bits += x.toString(2).padStart(8, "0");
-  for (let i = 0; i < 60; i += 5) s += B32[parseInt(bits.slice(i, i + 5), 2)];
-  return s.match(/.{4}/g).join("-");
+// ALB-5194 12-16(他 17:13「一按钮过去，它一摁它一刷一刷脸回来就结束了」、17:05 不对码):他那屏首刷 / 重开刷完当场包给家里人(wrapAll),
+// 不再逐行对码。成了写换好、收起作废键和名单;没成写那句没成的话(tail 跟在后面),回 false 由重开屏留作废键。
+async function wrapEnd(tail = "", onAll = null) {
+  const sent = onAll ? await onAll() : true;
+  const ok = sent === true;
+  if (ok) { $("go2").hidden = true; put($("what"), ""); lines([]); }
+  end(ok ? L.doneCut : [L[sent] || L.doneFail, tail].filter(Boolean).join("\n\n"), ok ? "DONE-OK" : "DONE-ERROR");   // 没包上也给回键(badHouseKey 叫他回 Telegram)
+  return ok;
 }
-// 一人一串(他 16:08 点确认):codeOf(「户钥匙码」‖ 她的人钥匙公钥 ‖ 她收的全部「户|把=户公钥」排好序)。
-// 服务器换了她的人公钥、或递她一把假户钥匙、或少给一户,两边算的都对不上 —— 一串盖住。byT = {户: {把: 户公钥}}
-const personCode = (agePub, byT) =>
-  codeOf(["户钥匙码", agePub, ...Object.keys(byT).flatMap((t) => Object.keys(byT[t]).map((k) => `${t}|${k}=${byT[t][k]}`)).sort()].join("\n"));
-// 他屏上每人那一行:只从他口令文件里钉的户公钥(pins)和那一屏封进去的名单(seen)算,不用服务器这一刻递的(修后复核 B2)。
-// 不按名字认人(他 18:06 点确认):同名才算同一行,名字长得像的照样各占一行 —— 多塞进来的那行没人打来对,他点不完,就作废重来。
-// 同一个人几户递来的人公钥不一样(人公钥只在登记那一下定,正常不会):不出码、那一行点不了,直接写对不上(修后复核 1123-1625 B1)。
-async function hisCodes(kf) {
-  const per = {};
-  for (const [t, rows] of Object.entries(kf.seen || {})) {
-    const pin = (kf.pins || {})[t];
-    if (!pin) continue;
-    for (const r of rows) {
-      const e = per[r.id] || (per[r.id] = { id: r.id, pubs: new Set(), byT: {} });
-      e.pubs.add(r.age_pub);
-      e.byT[t] = Object.fromEntries(r.keys.map((x) => [x, pin[x]]));
-    }
-  }
-  return Promise.all(Object.values(per).sort((a, b) => (a.id < b.id ? -1 : 1)).map(async (e) => (e.pubs.size === 1
-    ? { text: L.houseRow(e.id, await personCode([...e.pubs][0], e.byT)), ok: true } : { text: L.houseRowBad(e.id), ok: false })));
-}
-// 他那屏每人一行 + 「对上了」点按(再点取消);每一行都点了才写换好、标题 DONE-OK,没点完是 DONE-WAIT(点了哪几行只在这页里)。
-// tail:重开那屏跟在状态后面的作废说明
-// onAll:每一行都点了那一下才包给家里人(wrapAll;先核后包,原 C1)—— 回 true 才写换好,回字串是那句没成的话
-function matchRows(rows, tail = "", onAll = null) {
-  const done = new Set(), total = rows.length;
-  let sent = null;
-  const say = async () => {
-    const all = done.size === total || !on("C4");
-    window.__box.matched = done.size; window.__box.allMatched = all;
-    if (!all) { put($("back"), ""); put($("note"), [L.left(total - done.size), tail].filter(Boolean).join("\n\n")); document.title = "DONE-WAIT"; return; }
-    if (onAll && sent !== true) sent = await onAll();
-    const ok = !onAll || sent === true;
-    if (ok) { $("go2").hidden = true; put($("what"), ""); }   // 都包好了:「作废重来」和叫他点它的那句一起收起(整包审 B1、复核 I3)
-    end(ok ? L.doneCut : [L[sent] || L.doneFail, tail].filter(Boolean).join("\n\n"), ok ? "DONE-OK" : "DONE-ERROR");   // 没包上也给回键(badHouseKey 叫他回 Telegram);作废键还在、排在回键下面
-  };
-  $("list").replaceChildren(...rows.map((r, i) => {
-    const li = document.createElement("li"), sp = document.createElement("span");
-    put(sp, r.text + " "); li.append(sp);
-    if (r.ok) {
-      const b = document.createElement("button");
-      b.type = "button"; b.className = "ok"; put(b, L.matched);
-      b.onclick = () => { if (done.has(i)) done.delete(i); else done.add(i); b.classList.toggle("on", done.has(i)); say(); };
-      li.append(b);
-    }
-    return li;
-  }));
-  window.__box.houseCodes = rows.map((r) => r.text);
-  say();
-}
-// 他每一行都点了才包(先核后包,原 C1):解开 staged 里他自己那份(mine)、核户公钥跟他口令文件里钉的一样(L6 同一行),
-// 包给他口令文件里那一屏名单(seen)上每个人,交 cut_wrap。没点完不调,谁都拿不到户钥匙;多塞的那一行没人来对,永远包不出去。
+// 包给家里人:解开 staged 里他自己那份(mine)、核户公钥跟他口令文件里钉的一样(L6 同一行),
+// 包给他口令文件里那一屏名单(seen)上每个人,交 cut_wrap。名单认的是那一屏服务器递来、封进他口令文件的 seen(12-16 起不对码,他 17:05 认了这一下)。
 const wrapAll = (kf, mine) => async () => {
   const packages = {};
   try {
@@ -668,18 +612,21 @@ async function enrollMode() {
   }
 }
 
-// ── 家里人收钥匙(还是登记那条链接;他生成好那一户以后):刷一次 → 拿服务器递的户公钥 + 她的人公钥算一串码电话里对 →
-//    她点「对上了」才把户公钥钉进她的口令文件(L6 从此认这把;服务器造不出口令文件,钉过的塞不进假户钥匙)。对码不限时。
+// ── 家里人收钥匙(还是登记那条链接;他换好那一户以后):刷一次 → 把服务器递的户公钥钉进她的口令文件
+//    (L6 从此认这把;服务器造不出口令文件,钉过的塞不进假户钥匙,要换得她看着警告多点一下)。
 async function toPin() {
+  let o = await api("pin_order", {}), first = true;     // 12-16:先直接取,有可收的就进收钥匙(一颗键刷一下);他还没换好才出那颗「他说好了再点」
   for (;;) {
-    const b2 = $("go2"); put(b2, L.btnToPin);
-    await clickThen(b2);
-    const o = await api("pin_order", {});
     if (o.ok) return pinMode(o);
     if (o.why !== "nothing_to_pin") { lost(o); return; }
-    put($("note"), L.pinNotYet);
+    if (!first) put($("note"), L.pinNotYet);           // 第一次不盖掉「建好了 / 已经登记过了」那句
+    first = false;
+    const b2 = $("go2"); put(b2, L.btnToPin); b2.hidden = false;
+    await clickThen(b2);
+    o = await api("pin_order", {});
   }
 }
+
 async function pinMode(o) {
   put($("code"), ""); put($("note"), ""); put($("go"), L.btnPin); $("go").disabled = false;
   await clickThen();
@@ -687,30 +634,23 @@ async function pinMode(o) {
     const { prf, assertion, credId } = await passkeyPrf(o); mark("get");
     if (!o.cred_ids.includes(credId)) throw new Refuse(0, 0);
     if (!prf) throw fail("noPrf");
-    const kf = await openKeyfile(o.keyfile, prf), me = await identityToRecipient(kf.age);
-    const got = {};                                                // 服务器递来的户公钥(公开的);递假的、少递一户,码就跟他那行对不上
+    const kf = await openKeyfile(o.keyfile, prf);
+    const got = {};                                                // 服务器递来的户公钥(公开的)
     for (const [slot, pub] of Object.entries(o.pubs || {})) {
       const [t, k] = slot.split("|");
       (got[t] = got[t] || {})[k] = String(pub);
     }
     const old = kf.pins || {};
-    const differs = (t) => old[t] && Object.keys(got[t]).some((k) => old[t][k] && old[t][k] !== got[t][k]);
     const ts = Object.keys(got).filter((t) => !old[t] || Object.keys(got[t]).some((k) => old[t][k] !== got[t][k])).sort();
     if (!ts.length) { end(L.pinAlready, "DONE-OK"); return; }
-    // 钉过、这回递来的不一样:只可能是他作废重来了,或有人在动手脚 —— 不自己判,先写明,再照样对一串(他那屏只用他口令文件里的户公钥算)
-    const again = ts.some(differs);
-    const code = await personCode(me, got), go = $("go");      // 一人一串:她收的全部户(连已钉的),跟他屏上她那一行比
-    put($("what"), L.pinHint); put($("note"), again ? L.pinAgain : "");
-    const li = document.createElement("li"), sp = document.createElement("span"), b = document.createElement("button");
-    put(sp, L.pinRow(code) + " ");
-    b.type = "button"; b.className = "ok"; put(b, L.matched);
-    let matched = false;
-    b.onclick = () => { matched = true; b.disabled = true; go.disabled = false; };
-    li.append(sp, b); $("list").replaceChildren(li);
-    window.__box.pinCode = code; window.__box.pinAgain = again;
-    put(go, L.pinSave); go.disabled = on("C3");
-    await clickThen();
-    if (on("C3") && !matched) throw new Refuse(0, 0);
+    // 12-16 不念码(他 17:05、17:13):还没钉过的户刷完直接钉。钉过的户这回有任何不同(换了、多了一把;设计审 I1)只会是他作废重来了、
+    // 或有人在动手脚 —— 不自己判,写明、多一颗键她点了才换钉(锁 C5);她不点,这一批都不钉。钉过以后每次开锁 L6 只认钉的那把。
+    const again = ts.some((t) => old[t]), go = $("go");
+    window.__box.pinAgain = again;
+    if (again && on("C5")) {
+      put($("what"), L.pinAgain); put(go, L.pinSave); go.disabled = false;
+      await clickThen();
+    }
     const pins = { ...old };
     for (const t of ts) pins[t] = { ...got[t] };
     const out = await api("pin_finish", { assertion, tenants: ts, keyfile_b64: await sealKeyfile(b64(prf), { ...kf, pins }) });
@@ -725,7 +665,7 @@ async function cutMode() {
   if (o.lang === "en" && !h.get("l")) useEn();
   document.title = L.cutTitle; subTitle(L.cutTitle);
   if (!o.ok) { if (o.why === "not_enrolled") end(L.notEnrolled((o.who || []).join(L.sep)), "DONE-ERROR"); else lost(o); return; }
-  if (o.codes_only) {                                // 交过了、重开这张:刷一下,用他口令文件里钉的户公钥给每人算那行码(I2),不再生成
+  if (o.codes_only) {                                // 交过了、重开这张:刷一下,上一回没包上的补包(不再生成);没包上才留作废键
     put($("go"), L.btnCodes); await clickThen();
     await run(async () => {
       const { prf, assertion, credId } = await passkeyPrf(o);
@@ -733,11 +673,8 @@ async function cutMode() {
       if (!prf) throw fail("noPrf");
       const kf = await openKeyfile(o.owner.keyfile, prf);
       if (!(kf.pins || {})[o.tenant] || !(kf.seen || {})[o.tenant]) throw new Refuse(0, 3);   // 只认他口令文件里那一套(B2)
-      const codes = await hisCodes(kf);
-      if (!codes.length) { matchRows([], "", wrapAll(kf, o.mine || {})); return; }   // 名单上只有他:没码要对、没人要包
-      put($("what"), L.houseCodes);
-      // 有一行一直没人来 → 作废重来:还没重封的户全作废(一串码看不出是哪户);已重封的不动(那时它的人全钉过了)
-      matchRows(codes, L.voidHint, wrapAll(kf, o.mine || {}));
+      if (await wrapEnd(L.voidHint, wrapAll(kf, o.mine || {}))) return;
+      // 补包没成 → 作废重来:还没重封的户全作废;已重封的不动(那时它的人全钉过了)
       await voidFlow(async () => ({ o, kf, assertion, prf }));
     });
     return;
@@ -775,26 +712,11 @@ async function cutMode() {
     const out = await api("cut_finish", { assertion, pubs, packages, owner_keyfile_b64, kf_fp: o.kf_fp, ...(recovery ? { recovery } : {}) });
     if (!out.ok) throw out.why === "vault_down" ? notGot(recovery ? { ...out, say: L.cutDown } : out) : fail(out.why === "stale" ? "stale" : "failed");   // 整包审 I3
     const mine = { ...(o.mine || {}), ...Object.fromEntries(Object.entries(packages[o.owner.id]).map(([k, v]) => [`${o.tenant}|${k}`, v])) };
-    const wrapNow = wrapAll(nkf, mine);
-    if (!on("W1")) window.__box.wrappedAtCut = await wrapNow();     // 只给判据消融:改回首刷就包
-    const codes = await hisCodes(nkf);                 // 一人一串:她收的全部户(到这一户为止他换过的),她那页拿递来的户公钥自己算
-    if (!codes.length) { matchRows([], "", wrapNow); return; }
-    put($("what"), L.houseCodes); matchRows(codes, "", wrapNow);
-    // ALB-5194 12-11 验收:首屏的字(线上原样)写着「点『作废重来』」,首屏也出这颗键;
-    // 作废要服务器那张单的 void_ch(只有重开那张 cut_order 发),所以点了先重取一张、再刷一次脸
-    await voidFlow(async () => {
-      const o2 = await api("cut_order", {});
-      if (!o2.ok) throw notGot(o2);
-      if (!o2.codes_only) throw fail("failed");
-      const r = await passkeyPrf(o2, $("go2"));
-      if (!o2.owner.cred_ids.includes(r.credId)) throw new Refuse(0, 0);
-      if (!r.prf) throw fail("noPrf");
-      return { o: o2, kf: await openKeyfile(o2.owner.keyfile, r.prf), assertion: r.assertion, prf: r.prf };
-    });
+    await wrapEnd("", wrapAll(nkf, mine));       // 12-16:首刷交上就当场包给家里人(他 17:13),没成照 wrapEnd 那句;重开这张补包
   });
 }
 
-// 有一行一直没人打来 → 作废重来:还没重封的户全作废(一串码看不出是哪户);已重封的不动(那时它的人全钉过了)
+// 作废重来:还没重封的户全作废;已重封的不动(那时它的人全钉过了)
 async function voidFlow(getCtx) {
   const b2 = $("go2"); put(b2, L.btnVoid); b2.hidden = false;
   await clickThen(b2);
