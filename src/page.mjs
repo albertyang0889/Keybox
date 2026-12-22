@@ -64,6 +64,8 @@ const T = {
         cutTitle: "安全盒 · 换上", cutHint: "刷一下脸就换上，钥匙会包给这几个人：", cutSolo: "这一户只有你自己。",
         row: (who, keys) => `${who} · 包给他：${keys}`, keyName: { "证件": "证件", "卡和私密": "卡和私密" }, sep: "、",
         btnCut: "🔓 刷脸换上这一户", recovery: "这是恢复码，抄在纸上收好（手机全丢了靠它找回）：", copied: "抄好了",
+        relogged: "重新登记好了", moved: "没交：这张页打开以后，家里有人重新登记过\n回 Telegram 再点一次刚才那颗键",
+        isThem: (names) => `${names} 在自己手机上重新登记过。是本人刚弄的，点下面这颗，钥匙就重新包好；不知道这回事就别点，回 Telegram 跟助理说一声。`, btnIsThem: (names) => `✅ 是 ${names} 本人`,
         doneCut: "换好了\n可以回 Telegram 了", doneFail: "没交上去\n关掉页，回 Telegram 再点一次链接", notEnrolled: (w) => `还有人没登记：${w}\n等他们登记好，回 Telegram 再点一次`,
         stampTitle: "安全盒 · 补章", stampWhat: "这次补章：", btnStamp: "🔓 刷脸补章", doneStamp: (n) => `✅ 全部补完了，${n} 样都存好了\n可以回 Telegram 了`,
         stampPart: (k, m) => `补好了 ${k} 样，都存下了；还剩 ${m} 样\n回 Telegram 再点一下那颗补章按钮，刷一次脸补完（Telegram 里已经说补完了的，就不用再点）。`,
@@ -107,7 +109,9 @@ const T = {
         row: (who, keys) => `${who} · gets: ${keys}`, keyName: { "证件": "IDs", "卡和私密": "cards & private" }, sep: ", ",
         btnCut: "🔓 Switch this household over with Face\u00a0ID",
         recovery: "This is the recovery code. Write it on paper and keep it safe (it's how you get back in if every phone is lost):",
-        copied: "I've written it down", doneCut: "Switched over.\nYou can go back to Telegram.", doneFail: "Didn't go through.\nClose this page, go back to Telegram and open the link again.", notEnrolled: (w) => `Not set up yet: ${w}.\nOnce they have, go back to Telegram and tap again.`,
+        copied: "I've written it down", relogged: "You're set up again.",
+        moved: "Not saved: someone set up their phone again after this page was opened.\nGo back to Telegram and tap the same button once more.",
+        isThem: (names) => `${names} set up their phone again. If it was really them, tap below to give them the keys again. If you don't know about this, don't tap; go back to Telegram and tell your assistant.`, btnIsThem: (names) => `✅ Yes, it was ${names}`, doneCut: "Switched over.\nYou can go back to Telegram.", doneFail: "Didn't go through.\nClose this page, go back to Telegram and open the link again.", notEnrolled: (w) => `Not set up yet: ${w}.\nOnce they have, go back to Telegram and tap again.`,
         stampTitle: "Safe Box · Seal", stampWhat: "Sealing:", btnStamp: "🔓 Seal these with Face\u00a0ID", doneStamp: (n) => `✅ All done: ${n} sealed and saved.\nYou can go back to Telegram.`,
         stampPart: (k, m) => `Sealed ${k}, all saved; ${m} left.\nGo back to Telegram, tap the seal button again and use Face\u00a0ID once to finish (if Telegram already says it is all done, no need).`,
         laterRefused: (word, n, why) => `${word}Sealing stopped at item ${n}: it ${why}; what was already sealed is saved.\nGo back to Telegram and tell your assistant.`,
@@ -132,6 +136,9 @@ class Refuse extends Error { constructor(n, lock, what) { super(`refused ${n}/${
 const fail = (why) => Object.assign(new Error(why), { why });
 
 const RAW = location.hash.slice(1);
+// 旧的那张标签还开着时再点一颗键(新的、同一颗都算),Safari 只换 # 后面那截、不重新载入,人看到的还是上一屏(12-22 模拟器撞见):照点的那颗重来
+// (下面擦网址用的 replaceState 不触发这个)
+addEventListener("hashchange", () => location.reload());
 const h = new URLSearchParams(RAW);
 const MODE = ["u", "e", "c", "s", "v"].find((k) => h.has(k)) || "";
 const code = h.get("e") || h.get("c") || h.get("s") || "";
@@ -220,13 +227,14 @@ async function wrapEnd(tail = "", onAll = null) {
   const sent = onAll ? await onAll() : true;
   const ok = sent === true;
   if (ok) { $("go2").hidden = true; put($("what"), ""); lines([]); }
-  end(ok ? L.doneCut : [L[sent] || L.doneFail, tail].filter(Boolean).join("\n\n"), ok ? "DONE-OK" : "DONE-ERROR");   // 没包上也给回键(badHouseKey 叫他回 Telegram)
-  return ok;
+  const moved = sent === "moved";               // 这张页开着的时候有人重新登记过:重开就好,不出作废键
+  end(ok ? L.doneCut : [L[sent] || L.doneFail, moved ? "" : tail].filter(Boolean).join("\n\n"), ok ? "DONE-OK" : "DONE-ERROR");   // 没包上也给回键(badHouseKey 叫他回 Telegram)
+  return ok || moved;
 }
 // 包给家里人:解开 staged 里他自己那份(mine)、核户公钥跟他口令文件里钉的一样(L6 同一行),
 // 包给他口令文件里那一屏名单(seen)上每个人,交 cut_wrap。名单认的是那一屏服务器递来、封进他口令文件的 seen(12-16 起不对码,他 17:05 认了这一下)。
 const wrapAll = (kf, mine) => async () => {
-  const packages = {};
+  const packages = {}, to = {};
   try {
     for (const [t, rows] of Object.entries(kf.seen || {})) {
       const pin = (kf.pins || {})[t], need = [...new Set(rows.flatMap((r) => r.keys))];
@@ -238,13 +246,14 @@ const wrapAll = (kf, mine) => async () => {
         if (on("L6") && (await identityToRecipient(sk[k])) !== pin[k]) { window.__box.wrapped = "bad_house_key"; return "badHouseKey"; }
       }
       packages[t] = {};
+      to[t] = Object.fromEntries(rows.map((r) => [r.id, r.age_pub]));   // 这几份封给哪把公钥:服务器跟这一刻的比,有人后来重新登记过就整批不收
       for (const r of rows) packages[t][r.id] = Object.fromEntries(await Promise.all(r.keys.map(async (k) => [k, b64(await sealTo(r.age_pub, enc(sk[k] + "\n")))])));
     }
   } catch (e) { window.__box.wrapped = String(e.message || e); return false; }
   if (!Object.keys(packages).length) { window.__box.wrapped = []; return true; }
-  const out = await api("cut_wrap", { packages });
+  const out = await api("cut_wrap", { packages, to });
   window.__box.wrapped = out.ok ? out.wrapped : out.why;
-  return !!out.ok;
+  return out.why === "moved" ? "moved" : !!out.ok;
 };
 function recoveryCode() {                        // 恢复码:160 位随机,32 个 base32 字,四个一组
   const r = crypto.getRandomValues(new Uint8Array(20));
@@ -580,29 +589,31 @@ async function enrollMode() {
   if (!b.ok) { lost(b); return; }
   if (b.already) { put($("note"), L.already); document.title = "DONE-OK"; return toPin(); }
   put($("go"), L.btnEnroll);
+  let cred = null, made = null;                    // 建成了就留着:第二下没弹出来、被取消,再点只补读,不重新建
   for (;;) {
     await clickThen();
     try {
       const c = b.create, salt = await SALT;
-      const cred = await navigator.credentials.create({ publicKey: { ...c, challenge: u2b(c.challenge),
+      if (!cred) {
+        cred = await navigator.credentials.create({ publicKey: { ...c, challenge: u2b(c.challenge),
         user: { ...c.user, id: u2b(c.user.id) }, excludeCredentials: (c.excludeCredentials || []).map((x) => ({ ...x, id: u2b(x.id) })),
         extensions: { prf: { eval: { first: salt } } } } });
-      const x = cred.getClientExtensionResults().prf || {};
-      let first = x.results && x.results.first;
-      if (!first) {                                // 建的那一下没给 PRF(多数手机):再刷一次取(这一刷不交给服务器)
-        const a = await navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), rpId: c.rp.id,
-          userVerification: "required", allowCredentials: [{ type: "public-key", id: cred.rawId }], extensions: { prf: { eval: { first: salt } } } } });
-        first = a.getClientExtensionResults().prf?.results?.first;
+        made = cred.getClientExtensionResults().prf?.results?.first || null;
       }
+      // 口令只用「读」这一下算出来的值,跟以后每次开锁同一种读法(12-22 妈妈登记时用的是「建」那一下的,后来打不开);这一刷不交给服务器
+      const a = await navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), rpId: c.rp.id,
+        userVerification: "required", allowCredentials: [{ type: "public-key", id: cred.rawId }], extensions: { prf: { eval: { first: salt } } } } });
+      const first = a.getClientExtensionResults().prf?.results?.first;
       if (!first) throw fail("noPrf");
       const sk = await generateX25519Identity(), pub = await identityToRecipient(sk);
       const keyfile = await sealKeyfile(b64(first), { v: 1, age: sk });
       const credential = { id: cred.id, rawId: b2u(cred.rawId), type: cred.type, clientExtensionResults: {},
         response: { clientDataJSON: b2u(cred.response.clientDataJSON), attestationObject: b2u(cred.response.attestationObject),
                     ...(cred.response.getTransports ? { transports: cred.response.getTransports() } : {}) } };
-      const out = await api("enroll_finish", { credential, age_pub: pub, keyfile_b64: keyfile });
-      if (out.why === "not_synced") { put($("note"), L.notSynced); window.__box.error = "not_synced"; continue; }
+      const out = await api("enroll_finish", { credential, age_pub: pub, keyfile_b64: keyfile, ...(made ? { prf_same: b64(made) === b64(first) } : {}) });
+      if (out.why === "not_synced") { put($("note"), L.notSynced); window.__box.error = "not_synced"; cred = null; continue; }
       if (!out.ok) throw out.why === "vault_down" ? notGot(out) : fail("failed");
+      if (b.re) { end(L.relogged, "DONE-OK"); return; }   // 重新登记:等他包好再发她收钥匙那颗,这一屏到头、给回 Telegram 键
       put($("note"), L.enrolled); document.title = "DONE-OK";
       return toPin();
     } catch (e) {
@@ -673,7 +684,20 @@ async function cutMode() {
       if (!prf) throw fail("noPrf");
       const kf = await openKeyfile(o.owner.keyfile, prf);
       if (!(kf.pins || {})[o.tenant] || !(kf.seen || {})[o.tenant]) throw new Refuse(0, 3);   // 只认他口令文件里那一套(B2)
-      if (await wrapEnd(L.voidHint, wrapAll(kf, o.mine || {}))) return;
+      // 谁重新登记过(他 12-22 13:51 点确认):只认名单上本来就有的人换了公钥,多出来的人、多出来的把一律不看;写明是谁,他点了才包给新的那把
+      const live = new Set(Object.keys(o.mine || {}).map((s) => s.split("|")[0])), now = o.now || {};
+      const changed = (r) => typeof now[r.id] === "string" && now[r.id].startsWith("age1") && now[r.id] !== r.age_pub;
+      const who = [...new Set(Object.entries(kf.seen).flatMap(([t, rows]) => (live.has(t) ? rows.filter(changed).map((r) => r.id) : [])))].sort();
+      let kf2 = kf;
+      window.__box.changed = who;
+      if (who.length && on("RE")) {
+        const names = who.map(up).join(L.sep);
+        put($("what"), L.isThem(names)); put($("go"), L.btnIsThem(names));
+        await clickThen();
+        put($("what"), "");
+      }
+      if (who.length) kf2 = { ...kf, seen: Object.fromEntries(Object.entries(kf.seen).map(([t, rows]) => [t, rows.map((r) => (changed(r) ? { ...r, age_pub: now[r.id] } : r))])) };
+      if (await wrapEnd(L.voidHint, wrapAll(kf2, o.mine || {}))) return;
       // 补包没成 → 作废重来:还没重封的户全作废;已重封的不动(那时它的人全钉过了)
       await voidFlow(async () => ({ o, kf, assertion, prf }));
     });
