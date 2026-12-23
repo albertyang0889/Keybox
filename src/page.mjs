@@ -66,6 +66,8 @@ const T = {
         btnCut: "🔓 刷脸换上这一户", recovery: "这是恢复码，抄在纸上收好（手机全丢了靠它找回）：", copied: "抄好了",
         relogged: "重新登记好了", moved: "没交：这张页打开以后，家里有人重新登记过\n回 Telegram 再点一次刚才那颗键",
         isThem: (names) => `${names} 在自己手机上重新登记过。是本人刚弄的，点下面这颗，钥匙就重新包好；不知道这回事就别点，回 Telegram 跟助理说一声。`, btnIsThem: (names) => `✅ 是 ${names} 本人`,
+        keepTitle: "安全盒 · 备用开法", keepWhat: "给你自己多存一条开安全盒的办法，就存在你手机里。点一下，接着连刷三次脸。", btnKeep: "🔐 刷脸弄备用", keepGo: "连着刷三次脸，别切走…",
+        keepDone: "备用的开法弄好了", keepFail: "备用没弄成，原来的照旧能用\n回 Telegram 跟助理说一声", keepBad: (w) => `备用弄好了，可是这几户你现在打不开：${w}\n回 Telegram 跟助理说一声`,
         doneCut: "换好了\n可以回 Telegram 了", doneFail: "没交上去\n关掉页，回 Telegram 再点一次链接", notEnrolled: (w) => `还有人没登记：${w}\n等他们登记好，回 Telegram 再点一次`,
         stampTitle: "安全盒 · 补章", stampWhat: "这次补章：", btnStamp: "🔓 刷脸补章", doneStamp: (n) => `✅ 全部补完了，${n} 样都存好了\n可以回 Telegram 了`,
         stampPart: (k, m) => `补好了 ${k} 样，都存下了；还剩 ${m} 样\n回 Telegram 再点一下那颗补章按钮，刷一次脸补完（Telegram 里已经说补完了的，就不用再点）。`,
@@ -109,6 +111,8 @@ const T = {
         row: (who, keys) => `${who} · gets: ${keys}`, keyName: { "证件": "IDs", "卡和私密": "cards & private" }, sep: ", ",
         btnCut: "🔓 Switch this household over with Face\u00a0ID",
         recovery: "This is the recovery code. Write it on paper and keep it safe (it's how you get back in if every phone is lost):",
+        keepTitle: "Safe Box · Spare", keepWhat: "This saves a second way to open your Safe Box on your phone. Tap once, then use Face\u00a0ID three times in a row.", btnKeep: "🔐 Set up the spare with Face\u00a0ID", keepGo: "Face\u00a0ID three times in a row, stay on this page…",
+        keepDone: "The spare is ready.", keepFail: "The spare wasn't saved. Your usual way still works.\nGo back to Telegram and tell your assistant.", keepBad: (w) => `The spare is ready, but you can't open these households right now: ${w}\nGo back to Telegram and tell your assistant.`,
         copied: "I've written it down", relogged: "You're set up again.",
         moved: "Not saved: someone set up their phone again after this page was opened.\nGo back to Telegram and tap the same button once more.",
         isThem: (names) => `${names} set up their phone again. If it was really them, tap below to give them the keys again. If you don't know about this, don't tap; go back to Telegram and tell your assistant.`, btnIsThem: (names) => `✅ Yes, it was ${names}`, doneCut: "Switched over.\nYou can go back to Telegram.", doneFail: "Didn't go through.\nClose this page, go back to Telegram and open the link again.", notEnrolled: (w) => `Not set up yet: ${w}.\nOnce they have, go back to Telegram and tap again.`,
@@ -281,14 +285,18 @@ async function passkeyOnce(o) {
   const allow = on("L4") ? (g.allowCredentials || []).map((c) => ({ type: "public-key", id: u2b(c.id) })) : [];
   window.__box.getCalls++; window.__box.getAllow = allow.length;
   const cred = await navigator.credentials.get({ publicKey: { challenge: u2b(g.challenge), rpId: g.rpId, timeout: g.timeout,
-    userVerification: "required", allowCredentials: allow, extensions: { prf: { eval: { first: await SALT } } } } });
-  const out = cred.getClientExtensionResults().prf?.results?.first;
+    userVerification: "required", allowCredentials: allow,
+    extensions: { prf: { eval: { first: await SALT } }, ...(o.lb ? { largeBlob: o.lb } : {}) } } });   // largeBlob:只有备用开法那几下才带(unlock、keepMode),平常刷脸的请求照旧
+  const ext = cred.getClientExtensionResults(), out = ext.prf?.results?.first, blob = ext.largeBlob?.blob;
   const r = cred.response;
   const assertion = { id: cred.id, rawId: b2u(cred.rawId), type: cred.type, clientExtensionResults: {},
     response: { clientDataJSON: b2u(r.clientDataJSON), authenticatorData: b2u(r.authenticatorData), signature: b2u(r.signature),
                 ...(r.userHandle ? { userHandle: b2u(r.userHandle) } : {}) } };
-  return { prf: out ? new Uint8Array(out) : null, assertion, credId: assertion.rawId };
+  return { prf: out ? new Uint8Array(out) : null, assertion, credId: assertion.rawId,
+           blob: blob && blob.byteLength ? new Uint8Array(blob) : null, written: ext.largeBlob?.written === true };
 }
+// 同一把钥匙在这台手机上再刷一下(读 / 写通行密钥自己那一格);这一下的签名不交给服务器,挑战页自己出
+const again = (o, credId, lb) => ({ ...o, lb, get: { ...o.get, challenge: b2u(crypto.getRandomValues(new Uint8Array(32))), allowCredentials: [{ id: credId }] } });
 
 // 口令文件:标准 age 口令文件(PRF 当口令,scrypt 10 档),里面一份 JSON {v, age: 人钥匙[, pins: {户: {把: 户公钥}}][, rec: 恢复码公钥]
 //   } —— 没钉的户一律不开(谁的口令文件都一样:挡服务器递回钉之前那份旧口令文件 + 自造户钥匙;整包审 1123-1520 B1)
@@ -301,6 +309,17 @@ async function openKeyfile(keyfileB64, prf) {
   const k = JSON.parse(await d.decrypt(file, "text").catch(() => { throw new Refuse(0, 0); }));
   if (typeof k.age !== "string") throw new Refuse(0, 0);
   return k;
+}
+// 开他 / 她的口令文件 → { kf, pass }。先照刷脸那一下手机算的值;开不了(或手机没给值)才再刷一下,读通行密钥自己那一格里存的备用(keepMode 写的)。
+// 那第二下不管出什么错、没存过,都照第一下的结果报(没解开照样报到单上,助手收得到信)。要重封口令文件的用 pass:真开成的那把,值变过也还是同一把,备用不失效。
+async function unlock(o, keyfile, got) {
+  let why = fail("noPrf");
+  if (got.prf) try { return { kf: await openKeyfile(keyfile, got.prf), pass: b64(got.prf) }; } catch (e) { why = e; }
+  if (on("SP")) try {
+    const { blob } = await passkeyOnce(again(o, got.credId, { read: true }));
+    if (blob) { const kf = await openKeyfile(keyfile, blob); window.__box.spare = true; return { kf, pass: b64(blob) }; }
+  } catch (e) { /* 照第一下的结果 */ }
+  throw why;
 }
 async function sealKeyfile(passphrase, k) {
   const e = new Encrypter(); e.setPassphrase(passphrase); e.setScryptWorkFactor(Number(SCRYPT_LOGN));
@@ -343,8 +362,7 @@ async function hand(o, how) {
   const sealed = [], stamps = [];
   const houseKey = {};
   if (rows.length || later.length) {
-    if (!prf) throw fail("noPrf");
-    const kf = await openKeyfile(me.keyfile, prf); mark("keyfile");
+    const { kf } = await unlock(o, me.keyfile, { prf, credId }); mark("keyfile");
     for (const [slot, pkg] of Object.entries(me.packages)) {
       const d = new Decrypter(); d.addIdentity(kf.age);
       const sk = (await d.decrypt(unb64(pkg), "text").catch(() => { throw new Refuse(0, 0); })).trim();
@@ -644,8 +662,7 @@ async function pinMode(o) {
   await run(async () => {
     const { prf, assertion, credId } = await passkeyPrf(o); mark("get");
     if (!o.cred_ids.includes(credId)) throw new Refuse(0, 0);
-    if (!prf) throw fail("noPrf");
-    const kf = await openKeyfile(o.keyfile, prf);
+    const { kf, pass } = await unlock(o, o.keyfile, { prf, credId });
     const got = {};                                                // 服务器递来的户公钥(公开的)
     for (const [slot, pub] of Object.entries(o.pubs || {})) {
       const [t, k] = slot.split("|");
@@ -664,7 +681,7 @@ async function pinMode(o) {
     }
     const pins = { ...old };
     for (const t of ts) pins[t] = { ...got[t] };
-    const out = await api("pin_finish", { assertion, tenants: ts, keyfile_b64: await sealKeyfile(b64(prf), { ...kf, pins }) });
+    const out = await api("pin_finish", { assertion, tenants: ts, keyfile_b64: await sealKeyfile(pass, { ...kf, pins }) });
     if (!out.ok) throw out.why === "vault_down" ? notGot(out) : fail("failed");
     put($("what"), ""); end(L.pinDone, "DONE-OK");
   });
@@ -676,13 +693,13 @@ async function cutMode() {
   if (o.lang === "en" && !h.get("l")) useEn();
   document.title = L.cutTitle; subTitle(L.cutTitle);
   if (!o.ok) { if (o.why === "not_enrolled") end(L.notEnrolled((o.who || []).join(L.sep)), "DONE-ERROR"); else lost(o); return; }
+  if (o.keep) return keepMode(o);
   if (o.codes_only) {                                // 交过了、重开这张:刷一下,上一回没包上的补包(不再生成);没包上才留作废键
     put($("go"), L.btnCodes); await clickThen();
     await run(async () => {
       const { prf, assertion, credId } = await passkeyPrf(o);
       if (!o.owner.cred_ids.includes(credId)) throw new Refuse(0, 0);
-      if (!prf) throw fail("noPrf");
-      const kf = await openKeyfile(o.owner.keyfile, prf);
+      const { kf, pass } = await unlock(o, o.owner.keyfile, { prf, credId });
       if (!(kf.pins || {})[o.tenant] || !(kf.seen || {})[o.tenant]) throw new Refuse(0, 3);   // 只认他口令文件里那一套(B2)
       // 谁重新登记过(他 12-22 13:51 点确认):只认名单上本来就有的人换了公钥,多出来的人、多出来的把一律不看;写明是谁,他点了才包给新的那把
       const live = new Set(Object.keys(o.mine || {}).map((s) => s.split("|")[0])), now = o.now || {};
@@ -697,9 +714,10 @@ async function cutMode() {
         put($("what"), "");
       }
       if (who.length) kf2 = { ...kf, seen: Object.fromEntries(Object.entries(kf.seen).map(([t, rows]) => [t, rows.map((r) => (changed(r) ? { ...r, age_pub: now[r.id] } : r))])) };
-      if (await wrapEnd(L.voidHint, wrapAll(kf2, o.mine || {}))) return;
+      const canVoid = !!(o.void_tenants || []).length;            // 只剩封好的户:没有可作废的,没包上就叫他再点一次,不出作废键
+      if (await wrapEnd(canVoid ? L.voidHint : "", wrapAll(kf2, o.mine || {})) || !canVoid) return;
       // 补包没成 → 作废重来:还没重封的户全作废;已重封的不动(那时它的人全钉过了)
-      await voidFlow(async () => ({ o, kf, assertion, prf }));
+      await voidFlow(async () => ({ o, kf, assertion, pass }));
     });
     return;
   }
@@ -711,8 +729,7 @@ async function cutMode() {
   await run(async () => {
     const { prf, assertion, credId } = await passkeyPrf(o); mark("get");
     if (!o.owner.cred_ids.includes(credId)) throw new Refuse(0, 0);
-    if (!prf) throw fail("noPrf");
-    const kf = await openKeyfile(o.owner.keyfile, prf);
+    const { kf, pass } = await unlock(o, o.owner.keyfile, { prf, credId });
     const keys = {}, pubs = {};
     for (const k of ["证件", "卡和私密"]) { keys[k] = await generateX25519Identity(); pubs[k] = await identityToRecipient(keys[k]); }
     const wrap = async (pub, ks) => Object.fromEntries(await Promise.all(ks.map(async (k) => [k, b64(await sealTo(pub, enc(keys[k] + "\n")))])));
@@ -732,7 +749,7 @@ async function cutMode() {
     // 这一屏的名单(人公钥、收哪几把)跟钉一起封进他的口令文件:之后每人那一行码只从这里算,服务器改不了(修后复核 1123-1540 B2)
     const nkf = { ...kf, pins: { ...(kf.pins || {}), [o.tenant]: pubs }, rec: recPub,
                   seen: { ...(kf.seen || {}), [o.tenant]: o.rows.map((r) => ({ id: r.id, age_pub: r.age_pub, keys: r.keys })) } };
-    const owner_keyfile_b64 = await sealKeyfile(b64(prf), nkf);
+    const owner_keyfile_b64 = await sealKeyfile(pass, nkf);
     const out = await api("cut_finish", { assertion, pubs, packages, owner_keyfile_b64, kf_fp: o.kf_fp, ...(recovery ? { recovery } : {}) });
     if (!out.ok) throw out.why === "vault_down" ? notGot(recovery ? { ...out, say: L.cutDown } : out) : fail(out.why === "stale" ? "stale" : "failed");   // 整包审 I3
     const mine = { ...(o.mine || {}), ...Object.fromEntries(Object.entries(packages[o.owner.id]).map(([k, v]) => [`${o.tenant}|${k}`, v])) };
@@ -740,17 +757,56 @@ async function cutMode() {
   });
 }
 
+// ── 他多一条备用开法(12-23 他「这个必须要弄的呀」;稿 spare-and-relogin-v5-1223)──
+// 把他现在那把口令(刷脸那一下手机算的值)原样存进通行密钥自己那一格:口令文件一个字不动,服务器什么都不多存。以后值变了,unlock 读那一格照开。
+// 点一颗键、连着三下:一认(已经存过、开得了就不再写)、二写、三读回来真拿它开一次口令文件 —— 读和写不能同一下(WebAuthn 规范)。
+// 开出来的顺手把他在每一户的那份包逐户解开、跟钉的核(他「我刷脸是可以打开任何一个东西的，必须要这样」)。
+async function keepMode(o) {
+  document.title = L.keepTitle; subTitle(L.keepTitle);
+  put($("what"), L.keepWhat); put($("go"), L.btnKeep);
+  await clickThen();
+  put($("note"), L.keepGo); o.note = L.keepGo;
+  await run(async () => {
+    const file = o.owner.keyfile, spare = async (b) => (b ? openKeyfile(file, b).catch(() => null) : null);
+    const a = await passkeyPrf({ ...o, lb: { read: true } });
+    if (!o.owner.cred_ids.includes(a.credId)) throw new Refuse(0, 0);
+    let kf = await spare(a.blob);
+    window.__box.keep = kf ? "had" : "none";
+    if (!kf) {
+      if (!a.prf) throw fail("noPrf");
+      await openKeyfile(file, a.prf);                // 开不了就停在这里:只存真开得了的那把
+      const w = await passkeyPrf(again(o, a.credId, { write: a.prf }));
+      if (!w.written) throw fail("keepFail");
+      kf = await spare((await passkeyPrf(again(o, a.credId, { read: true }))).blob);
+      if (!kf) throw fail("keepFail");
+      window.__box.keep = "made";
+    }
+    const ok = new Set(), bad = new Set();
+    for (const [slot, pkg] of Object.entries(o.mine || {})) {
+      const [t, k] = slot.split("|"), d = new Decrypter(); d.addIdentity(kf.age);
+      const sk = await d.decrypt(unb64(pkg), "text").catch(() => ""), pin = (kf.pins || {})[t];
+      (sk && pin && (await identityToRecipient(sk.trim())) === pin[k] ? ok : bad).add(t);
+    }
+    window.__box.opens = [...ok].filter((t) => !bad.has(t)).sort(); window.__box.cannot = [...bad].sort();
+    const out = await api("keep_done", { tenants: window.__box.opens });
+    if (!out.ok) throw out.why === "vault_down" ? notGot(out) : fail("failed");
+    put($("what"), "");
+    if (bad.size) return end(L.keepBad([...bad].map(up).join(L.sep)), "DONE-ERROR");
+    end(L.keepDone, "DONE-OK", L.keepDone);
+  });
+}
+
 // 作废重来:还没重封的户全作废;已重封的不动(那时它的人全钉过了)
 async function voidFlow(getCtx) {
   const b2 = $("go2"); put(b2, L.btnVoid); b2.hidden = false;
   await clickThen(b2);
-  const { o, kf, assertion, prf } = await getCtx();
+  const { o, kf, assertion, pass } = await getCtx();
   const vt = (o.void_tenants || []).filter((t) => (kf.pins || {})[t]);
   if (!vt.length) { put($("what"), ""); end(L.voidNone, "DONE-ERROR"); return; }
   const pins = { ...(kf.pins || {}) }, seen = { ...(kf.seen || {}) };
   for (const t of vt) { delete pins[t]; delete seen[t]; }
   const out = await api("cut_void", { assertion, tenants: vt, kf_fp: o.kf_fp,
-    owner_keyfile_b64: await sealKeyfile(b64(prf), { ...kf, pins, seen }) });
+    owner_keyfile_b64: await sealKeyfile(pass, { ...kf, pins, seen }) });
   if (!out.ok) throw out.why === "vault_down" ? notGot(out) : fail("failed");
   lines([]); put($("what"), ""); window.__box.voided = vt; end(L.voided(vt.length), "DONE-OK", L.voided(vt.length));
 }
