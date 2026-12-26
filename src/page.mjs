@@ -33,6 +33,12 @@ const STAMP_INFO = "ALB-5194 item stamp key v1"; // 章钥:HKDF 的 info 写死
 const RECOVERY = "_recovery";
 const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
+// 家里那几台和 Apple 的密码:页上写人话,不出 IP、机器名(跟 items._SITE_WORDS 同一组)
+const NETS = { visa: "Visa", mastercard: "Mastercard", amex: "Amex", discover: "Discover", jcb: "JCB", diners: "Diners", unionpay: "UnionPay", eftpos: "eftpos", card: "" };   // 跟 items._CARD_WORDS 同一组;认不出卡种的只写尾号
+const byAcct = (d, l, r) => String(d).replace(/^(google\.com)#?([^#@]+@.+)$/, `$1${l}$2${r}`);   // 同一站按号分开存的(items._BY_ACCOUNT 同一句)
+const SITES = { "192.168.0.1": ["路由器密码", "home router password"], "mac-mini.local": ["Mac mini 密码", "Mac mini password"],
+                "macbook-air.local": ["MacBook Air 密码", "MacBook Air password"], "apple.com": ["Apple 账号的密码", "Apple Account password"], "icloud.com": ["iCloud 账号的密码", "iCloud account password"] };
+const homeBox = (d) => /^[\d.]+$|\.local$/.test(d);        // 没登过名的家里设备:不印 IP、机器名(items.HOME_BOX 同一句)
 const up = (s) => String(s || "").replace(/^[a-z]/, (c) => c.toUpperCase());   // 户名照人名写法大写开头(他 12-13 19:2x「A 要打头大写」)
 const T = {
   zh: { title: "安全盒", list: "这次使用", count: (n) => `共 ${n} 样`, btn: "刷脸交出", working: "正在交…", stampGo: (k, n, big) => `正在补 ${k + 1} / ${n}，${big ? "这一样大，约一分钟，" : ""}别切走…`,
@@ -52,13 +58,13 @@ const T = {
         toSafari: "正在打开 Safari…", toSafariSlow: "没跳过去？点右上角 ⋯，选「在 Safari 中打开」。",
         noKey: "没成：这次刷脸没解开你的钥匙，什么都没动\n回 Telegram 跟助理说一声", cantDo: "没成：这一单安全盒办不了\n回 Telegram 跟助理说一声", windowClosed: "换上的时间已经过了\n回 Telegram 跟助理说一声", tooBig: "这一样跟别的一起太大，这次没给", openOne: "单独打开这一样（要再刷一次）",
         noPrf: "这把通行密钥给不出开盒子要的那一样\n回 Telegram 跟助理说一声",
-        doc: { passport: "护照", licence: "驾照", medicare: "Medicare 卡", concession: "优惠卡", visa: "签证", other: "证件" },
-        of: (who, what) => (who ? `${up(who)} 的${/^[A-Za-z0-9]/.test(what) ? " " : ""}${what}` : what), card: (net, l4) => `${net} 尾号 ${l4} 那张卡`, form: (n) => `私密格 ${n}`,
-        scan: (n) => `文件 ${n}`, site: (d) => `${d} 的系统密码`,
-        cls: { "证件": "证件", "私密格": "私密格", "私密文件": "私密文件" },
+        doc: { passport: "护照", licence: "驾照", medicare: "Medicare 卡", concession: "优待卡", visa: "签证", other: "证件" },
+        of: (who, what) => (who ? `${up(who)} 的${/^[A-Za-z0-9]/.test(what) ? " " : ""}${what}` : what), card: (net, l4) => `${NETS[net] ?? up(net)}${net === "card" ? "" : " "}尾号 ${l4} 那张卡`, form: (n) => (n ? `私密信息：${n}` : "私密信息（还没写说明）"),
+        scan: (n) => (n ? `文件：${n}` : "文件（还没写说明）"), site: (d) => SITES[d]?.[0] || (homeBox(d) ? "家里一台设备的登录" : `${byAcct(d, "（", "）")} 的登录`.replace("） ", "）")), key: (n) => (n ? `钥匙：${n}` : "系统钥匙（还没写说明）"), totp: (d) => (d && d[0] !== "#" ? `${byAcct(d, "（", "）")} 的验证码`.replace("） ", "）") : "验证码"), any: "一样东西",
+        cls: { "证件": "证件", "私密格": "私密信息", "私密文件": "私密文件" },
         win: (who, cls, n) => `另外 ${up(who)} 的${cls} ${n} 样，15 分钟内助手不用再叫你刷`,
         hold: (m) => `⏱️ 刷这一次，管 ${m % 60 ? `${m} 分钟` : `${m / 60} 小时`}，这段时间助手用它不用再叫你刷`,
-        store: "这次存：", del: "这次删：", btnConfirm: "🔓 刷脸确认", doneConfirm: "确认好了\n可以回 Telegram 了", doneStore: "存好了\n可以回 Telegram 了", doneDelete: "删好了\n可以回 Telegram 了",
+        store: "这次存：", del: "这次删：", keep: "不刷就什么都不动", swap: "原来那份会换掉，", gone: "删了就找不回来，不刷就什么都不动", btnConfirm: "🔓 刷脸确认", doneConfirm: "确认好了\n可以回 Telegram 了", doneStore: "存好了\n可以回 Telegram 了", doneDelete: "删好了\n可以回 Telegram 了",
         enrollTitle: "安全盒 · 登记这台手机", btnEnroll: "🔐 刷脸建这台手机的钥\u2060匙", enrolled: "建好了。等他说钥匙生成好了，再点下面那颗键收钥匙。",
         already: "这台手机已经登记过了。", notSynced: "这把通行密钥不会同步备份，换手机就开不了\n在设置里打开 iCloud 钥匙串（密码），再点一次上面那颗键",
         cutTitle: "安全盒 · 换上", cutHint: "刷一下脸就换上，钥匙会包给这几个人：", cutSolo: "这一户只有你自己。",
@@ -97,12 +103,12 @@ const T = {
         noKey: "That didn't work: this Face\u00a0ID didn't unlock your key. Nothing was changed.\nGo back to Telegram and tell your assistant.", cantDo: "That didn't work: Safe Box can't do this one.\nGo back to Telegram and tell your assistant.", windowClosed: "The switch-over window has closed.\nGo back to Telegram and tell your assistant.", tooBig: "Too large to show with the others this time.", openOne: "Open this one on its own (Face\u00a0ID again)",
         noPrf: "This passkey can't open the box.\nGo back to Telegram and tell your assistant.",
         doc: { passport: "passport", licence: "licence", medicare: "Medicare card", concession: "concession card", visa: "visa", other: "ID" },
-        of: (who, what) => (who ? `${up(who)}'s ${what}` : what), card: (net, l4) => `${net} card ending ${l4}`, form: (n) => `saved ${n}`,
-        scan: (n) => `saved file ${n}`, site: (d) => `system password for ${d}`,
+        of: (who, what) => (who ? `${up(who)}'s ${what}` : what), card: (net, l4) => `${NETS[net] ?? up(net)}${net === "card" ? "" : " "}card ending ${l4}`, form: (n) => (n ? `private info: ${n}` : "private info (no description yet)"),
+        scan: (n) => (n ? `file: ${n}` : "file (no description yet)"), site: (d) => SITES[d]?.[1] || (homeBox(d) ? "login for a device at home" : `${byAcct(d, " (", ")")} login`), key: (n) => (n ? `key: ${n}` : "system key (no description yet)"), totp: (d) => (d && d[0] !== "#" ? `${byAcct(d, " (", ")")} 2-step codes` : "2-step codes"), any: "saved item",
         cls: { "证件": "IDs", "私密格": "saved private details", "私密文件": "saved files" },
         win: (who, cls, n) => `Also ${up(who)}'s other ${cls} (${n}), so your assistant won't ask you again for 15 minutes`,
         hold: (m) => `⏱️ This Face\u00a0ID covers ${m % 60 ? `${m} minutes` : m === 60 ? "1 hour" : `${m / 60} hours`}; your assistant won't ask you again for it until then`,
-        store: "Saving:", del: "Deleting:", btnConfirm: "🔓 Confirm with Face\u00a0ID", doneConfirm: "Confirmed.\nYou can go back to Telegram.", doneStore: "Saved.\nYou can go back to Telegram.", doneDelete: "Deleted.\nYou can go back to Telegram.",
+        store: "Saving:", del: "Deleting:", keep: "Without Face\u00a0ID, nothing changes.", swap: "This replaces the one you had. ", gone: "Once deleted it can't be brought back. Without Face\u00a0ID, nothing changes.", btnConfirm: "🔓 Confirm with Face\u00a0ID", doneConfirm: "Confirmed.\nYou can go back to Telegram.", doneStore: "Saved.\nYou can go back to Telegram.", doneDelete: "Deleted.\nYou can go back to Telegram.",
         enrollTitle: "Safe Box · Set up this phone", btnEnroll: "🔐 Make this phone's key with Face\u00a0ID",
         enrolled: "Done. Once they say the keys are ready, tap the button below to get the keys.",
         already: "This phone is already set up.",
@@ -178,13 +184,16 @@ function lost(o) {
   window.__box.said = $("note").textContent;
 }
 
-// 这一行的人话:只照这一行四格拼(拼的就是要比的那几格,他看见的 = 页比的)
+// 这一行的人话:谁的、哪一种只照这一行四格拼(拼的就是要比的那几格);私密信息、文件、钥匙后面那一句是存的时候写下的「这是什么」
+// (x.say,ALB-5077 第 20 格),没写就照实说还没写,不印格名。证件、卡、网站永远不看 say —— 拿一句说明没法把一张卡说成别的
 function label(x) {
   const [pre, a, b] = x.叫什么.split(":");
   if (pre === "id") return L.of(a, L.doc[b] || b);
-  const what = pre === "card" ? L.card(a, b) : pre === "form" ? L.form(a) : pre === "scan" ? L.scan(a) : pre === "site" ? L.site(a) : x.叫什么;
+  const own = pre === "form" || pre === "scan" || pre === "key";
+  const what = own ? L[pre](x.say) : pre === "card" ? L.card(a, b) : pre === "site" || pre === "totp" ? L[pre](a) : L.any;
   return L.of(x.户, what);
 }
+const idOf = (x) => `${x.户}|${x.叫什么}`;       // 数几样、并行都照这一样认,不照印出来的字(两样的说明可能写得一样)
 const slotOf = (row) => `${row.户}|${row.把}`;
 
 function innerOf(plain) {                        // 明文第一行(绑定行)末尾的里层名字;没有就 null
@@ -511,17 +520,19 @@ async function openMode() {
     }, (e) => api("deliver", { refused: { n: e.n, lock: e.lock } }));
     return;
   }
-  put($("what"), confirm ? (o.confirm === "store" ? L.store : L.del) : L.list);
+  put($("what"), confirm ? (o.confirm === "store" ? L.store : L.del) : o.line || L.list); $("what").classList.toggle("line", !confirm && !!o.line);   // o.line:拿去干什么(安全盒照用途写的,跟聊天里那句同一句)
   // 本单那几样逐样一行(只照这一行四格拼);整类行按 户 + 类 合成一句,字由页拼、不用安全盒递来的句子(设计审 M1)
   const seen = new Map(), groups = new Map();
-  for (const x of confirm ? o.rows : []) { const k = x.叫什么 ? label(x) : String(x.what || ""); if (k) seen.set(k, 1); }
+  for (const x of confirm ? o.rows : []) { if (x.叫什么) seen.set(idOf(x), label(x)); else if (x.what) seen.set(`|${x.what}`, String(x.what)); }
   for (const x of o.list) {
     if (x.stamp_only) continue;
-    if (x.win) { const g = `${x.户}|${x.类}`; groups.set(g, (groups.get(g) || new Set()).add(label(x))); }
-    else if (!confirm) seen.set(label(x), 1);
+    if (x.win) { const g = `${x.户}|${x.类}`; groups.set(g, (groups.get(g) || new Set()).add(idOf(x))); }
+    else if (!confirm) seen.set(idOf(x), label(x));
   }
-  lines([...seen.keys(), ...(o.hold_min ? [L.hold(o.hold_min)] : []), ...[...groups.entries()].map(([g, set]) => { const [who, cls] = g.split("|"); return L.win(who, L.cls[cls] || cls, set.size); })]);
-  put($("count"), L.count(seen.size + [...groups.values()].reduce((a, v) => a + v.size, 0)));
+  lines([...seen.values(), ...(o.hold_min ? [L.hold(o.hold_min)] : []), ...[...groups.entries()].map(([g, set]) => { const [who, cls] = g.split("|"); return L.win(who, L.cls[cls] || cls, set.size); })]);
+  // 几样 + 刷了会怎样:换掉旧的 / 删了找不回来、打开后交给哪台(安全盒按进程认的)、不刷就什么都不动(ALB-5077 第 20 格)
+  put($("count"), [L.count(seen.size + [...groups.values()].reduce((a, v) => a + v.size, 0)), o.hand,
+                   o.confirm === "delete" ? L.gone : `${(o.rows || []).some((x) => x.swap) ? L.swap : ""}${L.keep}`].filter(Boolean).join("\n"));
   stampList(o.list);
   put($("go"), confirm ? L.btnConfirm : L.btn); $("go").classList.toggle("face", !confirm);   // 开盒这颗配刷脸图标(只管长相)
   await clickThen();

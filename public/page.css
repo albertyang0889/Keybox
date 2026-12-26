@@ -31,6 +31,7 @@ h1:empty{display:none}
 h1.sub{font-size:15px;font-weight:600;letter-spacing:.3em;line-height:1.6;white-space:pre-line}
 h1.sub::first-line{font-size:clamp(40px,13vw,58px);font-weight:900;letter-spacing:.14em;line-height:1.3}   /* 主标题大字、副标题(补章/换上/登记这台手机)小一行 */
 #what,#stampWhat{color:var(--soft);font-size:13px;letter-spacing:.24em;margin:0 0 10px;white-space:pre-line}
+#what.line{color:var(--fg);font-size:17px;letter-spacing:.04em;line-height:1.6;margin-bottom:18px}   /* 拿去干什么那一整句(路由器、发进聊天、打电话…):是正文,不照小引子排 */
 #what:empty,#stampWhat:empty,#count:empty,#note:empty,#code:empty{display:none}
 ul{list-style:none;margin:0 0 8px;padding:0}
 ul:empty{display:none}
@@ -38,7 +39,7 @@ li{padding:10px 0;font-size:19px;font-weight:500;letter-spacing:.04em;line-heigh
   display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;text-shadow:0 1px 14px rgba(0,0,0,.4)}
 li:first-child{border-top:0}
 li:has(.ok){justify-content:space-between;text-align:left;font-size:17px}
-#count{color:var(--muted);font-size:13px;letter-spacing:.2em;margin:4px 0 48px}
+#count{color:var(--muted);font-size:13px;letter-spacing:.2em;line-height:1.9;white-space:pre-line;margin:4px 0 48px}
 button{font:inherit;cursor:pointer;border:0;-webkit-tap-highlight-color:transparent}
 /* 主键:实心绿胶囊,刷脸前那颗压在屏底;结局屏的回 Telegram 键另见文末紧跟结论句(他 12-14 11:26「按钮颜色不能是白色的…最好是绿色」;宽度、字重照样图不动) */
 #go,#back{display:flex;align-items:center;justify-content:center;gap:12px;align-self:center;width:min(100%,73vw);margin:auto 0 0;padding:13px 22px;
