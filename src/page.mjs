@@ -488,7 +488,7 @@ async function openMode() {
   if (o.pay) {                                       // 整包审 I4:付安全盒里那张卡,整页照线上 k.js 只说付款(他 11-05 07:27)
     Face.use(undefined, true);   // 付款页没接上照 k.js 那句,不提安全盒(修后复核 I4 残)
     const head = String(o.headline || L.payBtn);
-    document.title = head; put($("title"), head.replace(" · ", "\n").replace(/([^\u3000-\u9fff]) (?=\d)/g, "$1\u00a0")); $("title").style.whiteSpace = "pre-line";   // 金额跟币种(AUD 23.40)不断开,窄屏折行照线上旧页;中文后面的数(尾号 4242)照常可折,粘上会把「尾号」拆开
+    document.title = head; put($("title"), head.replace(" · ", "\n").replace(/([^\u3000-\u9fff]) (?=\d)/g, "$1\u00a0").replace(/\.(?=[a-z])/gi, ".\u200b")); $("title").style.whiteSpace = "pre-line";   // 金额跟币种(AUD 23.40)不断开,窄屏折行照线上旧页;中文后面的数(尾号 4242)照常可折,粘上会把「尾号」拆开
     put($("what"), L.paySub); stampList(o.list); put($("go"), L.payBtn); put($("note"), o.note || "");   // note 只有刷别户的卡才有:这是谁的卡、谁在用
     const cb = $("cancel");                          // 「不付了」(照 k.js v30 A4):只让这一单付不出,不开任何东西;刷脸前才有
     put(cb, L.cancelPay); cb.hidden = false;

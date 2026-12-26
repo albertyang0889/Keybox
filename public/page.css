@@ -88,7 +88,7 @@ button{font:inherit;cursor:pointer;border:0;-webkit-tap-highlight-color:transpar
 :root:has(#back:not(:empty)) :is(#what,#stampWhat){margin-top:36px}
 :root:has(#note.head) #stampWhat{margin-top:14px!important}   /* 交好那屏的盖章小字照原来 14px(整包审 M1;复核 M1::not(~) 选不到排在前面的兄弟) */
 :root:has(#back:not(:empty)) #what:empty + #list{margin-top:28px}   /* 换上那屏没有引子,清单不贴绿键(复核 M2) */
-h1[style*=pre-line]{font-size:30px;letter-spacing:.06em;margin-left:.06em}   /* 付款那屏标题是一句话(谁 · 付什么),字收小 */
+h1[style*=pre-line]{font-size:30px;letter-spacing:.06em;margin-left:.06em;overflow-wrap:anywhere}   /* 付款那屏标题是一句话(谁 · 付什么),字收小 */
 @media (max-width:360px){h1[style*=pre-line]{font-size:24px}}   /* 320 宽小屏:付款那句标题收小,不出屏(375 宽起照样图不变) */
 @keyframes pop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
 @media (prefers-reduced-motion:reduce){:root:has(#note.head) #mark{animation:none}}   /* 跟开 ✓ 那条同一特异度,才盖得住(整包审 I1) */
