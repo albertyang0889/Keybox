@@ -6,7 +6,7 @@ const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? proces
 const here = new URL(".", import.meta.url).pathname;
 const vault = arg("--vault", "https://vault.dadamia.ai"), abl = arg("--abl", ""), out = arg("--out", here + "page.js");
 const csp = readFileSync(here + "_headers", "utf8");
-if (!vault.startsWith("http://127.0.0.1:") && !csp.includes(`connect-src ${vault};`))
+if (!vault.startsWith("http://127.0.0.1:") && !(/connect-src ([^;]*);/.exec(csp)?.[1] || "").split(" ").includes(vault))
   throw new Error(`_headers 的 connect-src 不是 ${vault}`);              // 页连的地方跟 CSP 放行的必须是同一个
 const r = await build({ entryPoints: [here + "page.mjs"], bundle: true, format: "iife", target: "safari16", minify: true,
   outfile: out, metafile: true, logLevel: "error",
