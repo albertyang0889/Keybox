@@ -160,9 +160,25 @@ try { history.replaceState(null, "", location.pathname + (h.get("l") === "en" ? 
 // 刷完「回到 Telegram」回哪台(ALB-5194 他 12-15 10:48「应该直接回来的吧，以前是」):链接上带的发键那台(b)交给安全盒,
 // 它只认自家名单里的、回 bot;开锁单它直接回单上那台。有就用 https://t.me/<台>(Safari 不弹「在 Telegram 中打开?」),没有照旧 tg://
 const BACK = /^[A-Za-z0-9_]{3,40}$/.test(h.get("b") || "") ? h.get("b") : "";
+// 走哪条路去安全盒(他 01-02 08:40「安全盒现在这个网站很慢」):安全盒在芬兰,手机直连光建连接、握手就要三四个来回、每个约 0.34 秒。
+// 先走本站 /box(relay.mjs,手机只跟近处的 Cloudflare 握手,后面那段它走骨干网);头一问没有转发那段的记号(没接上、出错页、4 秒没回头)
+// 就改直连、这一页到底都直连。只有头一问(列单,重开页本来就会再问一遍)会问两次;交料、交单不重发。
+// 只有开盒、付款(#u=)走:看证件那种刷完回的是原图,登记、换盒的链接号能顶替本人,那几样不给中间多一双眼睛(整包审 01-02 第 1、5 条)。
+let base = MODE === "u" ? null : VAULT;
+async function reach(path, init) {
+  if (base === null) {
+    const stop = new AbortController(), t = setTimeout(() => stop.abort(), 4000);   // 只等到回包开头:正文慢是他网慢,不掐
+    try {
+      const r = await fetch(`/box/${path}`, { ...init, signal: stop.signal });
+      if (r.headers.get("Box-Via")) { base = ""; return r; }
+    } catch (e) { /* 近路不通 */ } finally { clearTimeout(t); }
+    base = VAULT;
+  }
+  return fetch(`${base}/box/${path}`, init);
+}
 async function api(path, body) {
   try {
-    const r = await fetch(`${VAULT}/box/${path}?r=${encodeURIComponent(rid)}`, { method: "POST",
+    const r = await reach(`${path}?r=${encodeURIComponent(rid)}`, { method: "POST",
       headers: { "Content-Type": "text/plain" },   // 写 text/plain 浏览器就不先来一趟「准不准跨站」(手机上一趟约 0.4 秒;他 12-15 20:58「能优化就优化」);安全盒不看这一格,认的是单号和刷脸签名
       body: JSON.stringify({ unlock_request_id: rid, ...(code ? { code } : {}), ...(BACK ? { back: BACK } : {}), ...body }) });
     const j = await r.json();
@@ -339,7 +355,7 @@ async function sealKeyfile(passphrase, k) {
 async function fetchItem(i) {
   let out = null;
   try {
-    const r = await fetch(`${VAULT}/box/item?r=${encodeURIComponent(rid)}&n=${i}`);
+    const r = await reach(`item?r=${encodeURIComponent(rid)}&n=${i}`);
     if (r.ok) return new Uint8Array(await r.arrayBuffer());
     out = await r.json();
   } catch (e) { /* 断线、回的不是安全盒的话 */ }
@@ -403,7 +419,7 @@ async function hand(o, how) {
   const post = async (path, i, ct, key) => {
     let j = null;
     try {
-      const r = await fetch(`${VAULT}/box/${path}?r=${encodeURIComponent(rid)}&n=${i}`, { method: "POST",
+      const r = await reach(`${path}?r=${encodeURIComponent(rid)}&n=${i}`, { method: "POST",
         headers: { "Content-Type": "text/plain", ...(key ? { Authorization: `Box ${key}` } : {}) }, body: ct });
       j = await r.json();
     } catch (e) { /* 断线、回的不是安全盒的话 */ }
@@ -416,9 +432,12 @@ async function hand(o, how) {
     if (g) sealed.push([i, row, g]);
   });
   mark("sealed");
-  await each([...sealed.map((x) => [...x, "put"]), ...stamps.map((x) => [...x, "stamp"])], (i, row, ct, path) => post(path, i, ct));
+  // 小件跟交单同一趟带上(how.inline,开盒和付款):刷完只等一个来回。加起来太大的照旧一样样先交
+  const puts = how.inline && sealed.every(([, row]) => small(row)) && sealed.reduce((a, [, , ct]) => a + ct.length, 0) < 400000
+    ? sealed.map(([i, , ct]) => ({ n: i, ct_b64: b64(ct) })) : null;
+  await each([...(puts ? [] : sealed.map((x) => [...x, "put"])), ...stamps.map((x) => [...x, "stamp"])], (i, row, ct, path) => post(path, i, ct));
   mark("put");
-  const out = await how.finish(assertion);
+  const out = await how.finish(assertion, puts ? { puts } : {});
   mark("delivered");
   if (!out.ok) throw notGot(out);
   window.__box.sent = sealed.map(([i]) => i); window.__box.stamped = stamps.map(([i]) => i);
@@ -515,7 +534,7 @@ async function openMode() {
     put($("note"), L.working);
     await run(async () => {
       const r = await hand(o, { me: (a, credId) => o.persons.find((p) => p.cred_ids.includes(credId)),
-                                finish: (assertion) => api("deliver", { assertion }), done: (out) => end(L.paid, "DONE-OK", out.note) });
+                                inline: true, finish: (assertion, more) => api("deliver", { assertion, ...more }), done: (out) => end(L.paid, "DONE-OK", out.note) });
       window.__box.delivered = r.n;
     }, (e) => api("deliver", { refused: { n: e.n, lock: e.lock } }));
     return;
@@ -539,7 +558,7 @@ async function openMode() {
   put($("note"), L.working);
   await run(async () => {
     const r = await hand(o, { me: (a, credId) => o.persons.find((p) => p.cred_ids.includes(credId)),
-                              finish: (assertion) => api("deliver", { assertion }),
+                              inline: true, finish: (assertion, more) => api("deliver", { assertion, ...more }),
                               done: (out) => end(!confirm ? L.done : !(o.rows || []).length ? L.doneConfirm : o.confirm === "delete" ? L.doneDelete : L.doneStore, "DONE-OK", out.note) });   // 交好那屏的记号:这一句第一行当大标题「交好了」、屏底回 Telegram 键(只管长相;page.css 只认这一个记号)
     window.__box.delivered = r.n;
   }, (e) => api("deliver", { refused: { n: e.n, lock: e.lock } }));

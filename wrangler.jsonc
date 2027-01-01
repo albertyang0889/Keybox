@@ -1,8 +1,13 @@
-// 开盒页:只发静态文件的 Worker(没有 Worker 脚本),从这个仓的 main 发到 familykeybox.com。
+// 开盒页:静态文件,加一小段转发(src/relay.mjs,只管 /box/*),从这个仓的 main 发到 familykeybox.com。
 {
   // 要跟 Cloudflare 后台那个 Worker 的名字一样
   "name": "keybox",
   "compatibility_date": "2026-11-24",
+  // /box/* 原样转给安全盒。安全盒在芬兰,这一段固定跑在它旁边,手机只跟近处的机房握手
+  "main": "./src/relay.mjs",
+  "placement": { "region": "gcp:europe-north1" },
+  "vars": { "VAULT": "https://vault.dadamia.ai" },
+  "observability": { "enabled": false },
   "assets": {
     "directory": "./public",
     "not_found_handling": "none"
