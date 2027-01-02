@@ -536,6 +536,7 @@ async function openMode() {
       const r = await hand(o, { me: (a, credId) => o.persons.find((p) => p.cred_ids.includes(credId)),
                                 inline: true, finish: (assertion, more) => api("deliver", { assertion, ...more }), done: (out) => end(L.paid, "DONE-OK", out.note) });
       window.__box.delivered = r.n;
+      if (!r.out.note) Face.home();
     }, (e) => api("deliver", { refused: { n: e.n, lock: e.lock } }));
     return;
   }
@@ -561,6 +562,7 @@ async function openMode() {
                               inline: true, finish: (assertion, more) => api("deliver", { assertion, ...more }),
                               done: (out) => end(!confirm ? L.done : !(o.rows || []).length ? L.doneConfirm : o.confirm === "delete" ? L.doneDelete : L.doneStore, "DONE-OK", out.note) });   // 交好那屏的记号:这一句第一行当大标题「交好了」、屏底回 Telegram 键(只管长相;page.css 只认这一个记号)
     window.__box.delivered = r.n;
+    if (!r.out.note) Face.home();                  // 顺手补的章也交完了才跳(hand 等它们);note 是要他本人看的那一句(总管开过哪几样),有就留在这屏
   }, (e) => api("deliver", { refused: { n: e.n, lock: e.lock } }));
 }
 
@@ -582,7 +584,7 @@ async function stampMode() {
     const r = await hand(o, { me: (a, credId) => o.persons.find((p) => p.cred_ids.includes(credId)),
                               resume: true, finish: (assertion) => api("stamp_finish", { assertion }), progress: (k, n, big) => { put($("note"), L.stampGo(k, n, big)); bar(k, n, big); } });
     if (r.part) { $("bar").hidden = true; window.__box.result = r.out; end(L.stampPart(r.stamped, r.part.left), "DONE-PART"); return; }
-    bar(1, 1); window.__box.result = r.out; end(L.doneStamp(r.stamped), "DONE-OK");
+    bar(1, 1); window.__box.result = r.out; end(L.doneStamp(r.stamped), "DONE-OK"); Face.home();
   });
 }
 function bar(k, n, big) { const b = $("bar"); b.max = n; if (big) b.removeAttribute("value"); else b.value = k; b.hidden = false; }   // 大件传着时条回到来回跑,不停在 k/n 不动(整包审 I2)

@@ -66,6 +66,15 @@
       }
     },
     ok: function (line) { stop(true, line); },                 // 刷好了;line 只放要他本人知道的那一句(总管开过哪几样、iCloud 同步)
+    // 刷好了自己回聊天,不用再点那颗键(他 01-02 11:48;同日 12:05 他手机上试过:新开的一页自己跳 t.me 不弹「要不要打开」)。
+    // 哪一屏跳由页叫,只在没有别的要他看时叫。只有 iPhone 的 Safari 真试过(网址串里带 Version/;iPhone 上的 Chrome 不带),别的照旧点键;tg:// 会弹,不跳;他已经切走了不跳。没跳成键还在。
+    // 切走以后才关这页(点键那条是 300 毫秒关):跳到切走约 1 秒,先关就跳不成
+    home: function () {
+      var to = $("back").getAttribute("href") || "";
+      if (!/iPhone.*Version\//.test(navigator.userAgent || "") || to.indexOf("https://t.me/") !== 0 || document.hidden) return;
+      document.addEventListener("visibilitychange", function () { if (document.hidden) setTimeout(function () { window.close(); }, 50); });
+      location.href = to;
+    },
     no: function (line) { stop(false, line || w("failed")); },   // 到头了没成:总有一句
     again: function (retry, line) {                            // 键还在,再点一下:取消 / 没弹出来不写字,别的写那一句
       hide("bar", true); hide("go", false); $("go").onclick = retry; put("note", line || ""); put("back", "");
